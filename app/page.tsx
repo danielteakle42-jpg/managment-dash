@@ -515,10 +515,14 @@ function Leaderboard({ records, currentUsername, availableMonths, selectedMonth,
       <div className="platinum-league-section-head"><div><p className="eyebrow">THE PODIUM</p><h2>Top three</h2></div><span>Who takes #1?</span></div>
       <div className="platinum-league-podium">
         {ranked.slice(0,3).map((record,index)=><article key={record.username} className={`platinum-league-podium-card platinum-league-place-${index+1}`}>
-          <span className="platinum-league-podium-label">{index===0?"#1 · LEADER":index===1?"#2 · CHALLENGER":"#3 · CONTENDER"}</span>
+          <span className="platinum-league-medal" aria-label={`Position ${index+1}`}>{index===0?<><span className="platinum-league-crown" aria-hidden="true">♛</span>1</>:index+1}</span>
           <div className="platinum-league-podium-avatar"><Avatar record={record}/></div>
-          <strong>@{record.username}</strong><b>{score(record)}</b><small>{label}</small>
-          <span className="platinum-league-podium-target">{index===0?"Defend the lead":`${gapText(toPass(index))} to move up`}</span>
+          <div className="platinum-league-podium-info">
+            <span className="platinum-league-podium-label">{index===0?"GOLD · LEADER":index===1?"SILVER · CHALLENGER":"BRONZE · CONTENDER"}</span>
+            <strong>@{record.username}</strong>
+            <span className="platinum-league-podium-target">{index===0?"Defend the crown":`${gapText(toPass(index))} to move up`}</span>
+          </div>
+          <div className="platinum-league-podium-value"><b>{score(record)}</b><small>{label}</small></div>
         </article>)}
       </div>
     </section>}
