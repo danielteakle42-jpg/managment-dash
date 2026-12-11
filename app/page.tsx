@@ -34,17 +34,15 @@ import * as XLSX from "xlsx";
 import ArrangedBattles, { fetchUpcomingBattle, UpcomingBattleCard, type UpcomingBattle } from "./arranged-battles";
 import { agencyLabel, avatarFor, cleanUsername, type CreatorMetric, type Profile } from "./shared";
 import { supabase, supabaseConfigured } from "./supabase";
-import { QuickManager, StaffInbox } from "./quick-manager";
 import ManagerAdmin from "./manager-admin";
 import Notifications from "./notifications";
-import PlatinumAssistant from "./platinum-assistant";
 import ManagerControl from "./manager-control";
 import {CreatorCampaignBanners, AdminCampaignBanners} from "./campaign-banners";
 
 const CAMPAIGN_URL =
   "https://www.tiktok.com/live/reflow/campaign-center?coverUrl=https%3A%2F%2Fp16-webcast-no.tiktokcdn-eu.com%2Fwebcast-no%2Fsub_d1ac9258960e10508e90a238856c248ffdc926aa624dad8ffc4acde2078d9979_1784292650354917~tplv-obj.png&enter_from_merge=live_take_page_campaign_center_new";
 
-type View = "dashboard" | "leaderboard" | "incentives" | "arrangedBattles" | "managerChat" | "admin" | "assistant" | "managerControl" | "managers";
+type View = "dashboard" | "leaderboard" | "incentives" | "campaigns" | "arrangedBattles" | "sponsors" | "banHelp" | "admin" | "managerControl" | "managers";
 type SortMetric = "diamonds" | "live_minutes" | "valid_live_days";
 
 
@@ -97,12 +95,15 @@ async function fetchAllDailyMetrics(): Promise<{ data: DailyMetric[]; error: { m
 }
 
 const INCENTIVE_TIERS = [
-  { tier: 1, hours: 15, diamonds: 25_000, days: 7 },
-  { tier: 2, hours: 25, diamonds: 50_000, days: 10 },
-  { tier: 3, hours: 40, diamonds: 100_000, days: 15 },
-  { tier: 4, hours: 60, diamonds: 250_000, days: 20 },
-  { tier: 5, hours: 100, diamonds: 500_000, days: 30 },
+ { tier: 1, name: "Rising Star", diamonds: 100_000, hours: 30, days: 15, points: 250 },
+ { tier: 2, name: "Platinum Pro", diamonds: 250_000, hours: 60, days: 20, points: 500 },
+ { tier: 3, name: "Platinum Elite", diamonds: 500_000, hours: 100, days: 25, points: 1000 },
+ { tier: 4, name: "Millionaires Club", diamonds: 1_000_000, hours: 120, days: 30, points: 2500 },
 ] as const;
+function achievementPoints(record: Pick<CreatorMetric, "live_minutes" | "diamonds" | "valid_live_days">) {
+ const rank = tierFor(record);
+ return INCENTIVE_TIERS.filter(t => t.tier <= rank).reduce((sum,t)=>sum+t.points,0);
+}
 
 function tierFor(record: Pick<CreatorMetric, "live_minutes" | "diamonds" | "valid_live_days">) {
   const qualified = [...INCENTIVE_TIERS].reverse().find(
@@ -349,9 +350,11 @@ function Login({
 const navigation = [
   { id: "dashboard" as View, label: "My progress", icon: LayoutDashboard },
   { id: "leaderboard" as View, label: "Leaderboard", icon: Trophy },
-  { id: "incentives" as View, label: "Incentives/Campaign", icon: Award },
+  { id: "incentives" as View, label: "Incentives", icon: Award },
+  { id: "campaigns" as View, label: "Campaigns", icon: Megaphone },
   { id: "arrangedBattles" as View, label: "Arranged Battles", icon: Swords },
-  { id: "managerChat" as View, label: "Message Manager/Ban Help", icon: MessageCircle },
+  { id: "sponsors" as View, label: "Sponsors & Discounts", icon: Gem },
+  { id: "banHelp" as View, label: "Ban Help", icon: LifeBuoy },
 ];
 
 function AppShell({
@@ -370,7 +373,7 @@ function AppShell({
   children: React.ReactNode;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
-  const baseNavigation = profile.role === "creator" ? navigation : [...navigation, {id: "managerControl" as View, label: "Manager Control", icon: ShieldCheck}, {id: "assistant" as View, label: "Platinum Assistant", icon: Sparkles}];
+  const baseNavigation = profile.role === "creator" ? navigation : [...navigation, {id: "managerControl" as View, label: "Manager Control", icon: ShieldCheck}];
   const items = profile.role === "admin" ? [...baseNavigation, { id: "managers" as View, label: "Managers", icon: Users }, { id: "admin" as View, label: "Admin", icon: ShieldCheck }] : baseNavigation;
   const ownRecord = records.find((item) => cleanUsername(item.username) === cleanUsername(profile.tiktok_username || profile.username));
 
@@ -463,10 +466,9 @@ function Dashboard({ profile, record, dailyRecords, availableMonths, selectedMon
       {upcomingBattle && (
         <UpcomingBattleCard battle={upcomingBattle} currentUsername={profile.username} records={records} onView={onViewBattles} />
       )}
-      <CreatorCampaignBanners />
       <section className="dashboard-grid">
         <article className="panel progress-panel">
-          <div className="panel-heading"><div><p className="eyebrow">{currentTier ? `Tier ${currentTier} achieved` : "Your next tier"}</p><h2>{nextTier ? `Progress towards Tier ${nextTier.tier}` : "Tier 3 complete"}</h2></div><BarChart3 /></div>
+          <div className="panel-heading"><div><p className="eyebrow">{currentTier ? `Tier ${currentTier} achieved` : "Your next tier"}</p><h2>{nextTier ? `Progress towards ${nextTier.name}` : "Millionaires Club complete"}</h2></div><BarChart3 /></div>
           <div className="progress-chart">
             {goals.map((goal) => {
               const width = Math.min(100, Math.round((goal.value / goal.goal) * 100));
@@ -621,62 +623,48 @@ function Leaderboard({ records, currentUsername, availableMonths, selectedMonth,
 }
 
 function Incentives({ record }: { record: CreatorMetric }) {
-  const currentTier = tierFor(record);
-  const nextTier = INCENTIVE_TIERS.find(({ tier }) => tier > currentTier);
-  const target = nextTier || INCENTIVE_TIERS[INCENTIVE_TIERS.length - 1];
-  const progress = [
-    { label: "LIVE hours", current: record.live_minutes / 60, goal: target.hours, display: record.live_duration, icon: BarChart3 },
-    { label: "Diamonds", current: record.diamonds, goal: target.diamonds, display: record.diamonds.toLocaleString(), icon: Gem },
-    { label: "Valid days", current: record.valid_live_days, goal: target.days, display: `${record.valid_live_days} days`, icon: CalendarCheck2 },
-  ];
-  const overall = Math.min(100, Math.round(Math.min(...progress.map((item) => item.current / item.goal)) * 100));
-  return (
-    <>
-      <section className="page-heading incentive-page-heading"><div><p className="eyebrow">Monthly incentive climb</p><h1>Push the next milestone.</h1><p>Every LIVE, diamond and valid day moves you closer. You need all three targets to unlock each tier.</p></div><span className="incentive-current-badge"><Trophy size={17} /> {currentTier ? `Tier ${currentTier} unlocked` : "Building Tier 1"}</span></section>
-
-      <section className="incentive-push-hero panel">
-        <div className="incentive-push-copy">
-          <span className="incentive-live-label"><Zap size={14} /> YOUR NEXT TARGET</span>
-          <h2>{nextTier ? `Tier ${nextTier.tier} is ${overall}% within reach.` : "You’ve reached the top tier."}</h2>
-          <p>{nextTier ? "Your tier is only as strong as your lowest requirement. Keep all three moving together and close the gap." : "You have completed every published incentive requirement for this period. Keep pushing to finish the month strongly."}</p>
-          <div className="incentive-overall-track"><i style={{ width: `${overall}%` }} /></div>
-          <div className="incentive-overall-meta"><strong>{overall}% complete</strong><span>{nextTier ? `towards Tier ${nextTier.tier}` : "Top tier achieved"}</span></div>
-        </div>
-        <div className="incentive-goal-stack">
-          {progress.map((item) => {
-            const Icon = item.icon;
-            const pct = Math.min(100, Math.round((item.current / item.goal) * 100));
-            const remaining = Math.max(0, item.goal - item.current);
-            const left = item.label === "Diamonds" ? `${Math.ceil(remaining).toLocaleString()} left` : item.label === "LIVE hours" ? `${remaining.toFixed(1)}h left` : `${Math.ceil(remaining)} days left`;
-            return <article key={item.label} className="incentive-goal-row"><span className="incentive-goal-icon"><Icon size={18} /></span><div><span><b>{item.label}</b><strong>{item.display}</strong></span><div className="incentive-mini-track"><i style={{ width: `${pct}%` }} /></div><small>{pct >= 100 ? "Target hit ✓" : left}</small></div></article>;
-          })}
-        </div>
-      </section>
-
-      <section className="incentive-ladder-head"><div><p className="eyebrow">The climb</p><h2>Five tiers. One month. Keep moving.</h2></div><p>Unlocking a tier means meeting its LIVE hours, diamonds and valid-day target in the same period.</p></section>
-      <section className="incentive-grid incentive-ladder">
-        {INCENTIVE_TIERS.map((tier, index) => {
-          const unlocked = currentTier >= tier.tier;
-          const active = nextTier?.tier === tier.tier;
-          const Icon = index === 0 ? Zap : index === 1 ? BarChart3 : index === 2 ? Trophy : index === 3 ? Sparkles : Gem;
-          return <article className={`panel incentive-card incentive-tier-card ${unlocked ? "unlocked" : ""} ${active ? "active-tier" : ""}`} key={tier.tier}>
-            <div className="tier-card-top"><span className="incentive-icon"><Icon /></span><span className="tier-state">{unlocked ? "UNLOCKED" : active ? "NEXT UP" : "LOCKED"}</span></div>
-            <p className="eyebrow">Tier {tier.tier}</p><h2>{tier.tier === 1 ? "Starter" : tier.tier === 2 ? "Rising" : tier.tier === 3 ? "Established" : tier.tier === 4 ? "Elite" : "Platinum"}</h2>
-            <div className="tier-requirements"><span><BarChart3 size={15} /><b>{tier.hours}h</b><small>LIVE</small></span><span><Gem size={15} /><b>{(tier.diamonds/1000).toLocaleString()}K</b><small>Diamonds</small></span><span><CalendarCheck2 size={15} /><b>{tier.days}</b><small>Valid days</small></span></div>
-            <div className="tier-card-footer"><span>{unlocked ? "Milestone complete" : active ? `${overall}% towards unlock` : `Unlock Tier ${tier.tier - 1} first`}</span><ChevronRight size={17} /></div>
-          </article>;
-        })}
-      </section>
-      <section className="panel incentive-rule-strip"><Sparkles size={18} /><div><strong>Consistency wins the month.</strong><span>One huge day helps, but regular LIVE hours and valid days keep every requirement moving together.</span></div></section>
-      <p className="fine-print">Specific reward amounts and qualification dates are confirmed by agency management for each incentive period.</p>
-    </>
-  );
+ const rank = tierFor(record);
+ const next = INCENTIVE_TIERS.find(t => t.tier > rank);
+ const target = next || INCENTIVE_TIERS[3];
+ const goals = [
+   { name:"Diamonds", value:record.diamonds, target:target.diamonds, unit:"", icon:Gem },
+   { name:"Valid LIVE hours", value:record.live_minutes/60, target:target.hours, unit:"h", icon:BarChart3 },
+   { name:"Valid LIVE days", value:record.valid_live_days, target:target.days, unit:" days", icon:CalendarCheck2 },
+ ];
+ const percent = Math.min(100,Math.round(Math.min(...goals.map(g=>g.value/g.target))*100));
+ return <>
+   <section className="page-heading incentive-page-heading"><div><p className="eyebrow">Platinum Creator Rewards</p><h1>Your achievements</h1><p>Four tiers. Meet all three targets in the same month to unlock a tier.</p></div><span className="incentive-current-badge"><Trophy size={17}/>{rank ? INCENTIVE_TIERS[rank-1].name : "Working towards Rising Star"}</span></section>
+   <section className="incentive-push-hero panel"><div className="incentive-push-copy">
+     <span className="incentive-live-label"><Award size={15}/> PLATINUM POINTS THIS MONTH</span>
+     <h2>{achievementPoints(record).toLocaleString()} points</h2>
+     <p>Points are automatically calculated from tiers you achieve. They are agency recognition points, not money or official TikTok bonus entitlement.</p>
+     <span className="incentive-live-label"><Zap size={14}/> NEXT MILESTONE</span>
+     <h2>{next ? target.name : "Millionaires Club complete!"}</h2>
+     <div className="incentive-overall-track"><i style={{width:`${percent}%`}}/></div><div className="incentive-overall-meta"><strong>{percent}% complete</strong><span>{next ? `Towards Tier ${target.tier}` : "All requirements met"}</span></div>
+   </div><div className="incentive-goal-stack">{goals.map(g=>{
+     const Icon=g.icon,pct=Math.min(100,Math.round(g.value/g.target*100)),left=Math.max(0,g.target-g.value);
+     return <article className="incentive-goal-row" key={g.name}><span className="incentive-goal-icon"><Icon size={18}/></span><div><span><b>{g.name}</b><strong>{g.value.toLocaleString(undefined,{maximumFractionDigits:1})} / {g.target.toLocaleString()}{g.unit}</strong></span><div className="incentive-mini-track"><i style={{width:`${pct}%`}}/></div><small>{pct>=100 ? "Complete ✓" : `${left.toLocaleString(undefined,{maximumFractionDigits:1})}${g.unit} remaining`}</small></div></article>;
+   })}</div></section>
+   <section className="incentive-ladder-head"><div><p className="eyebrow">All four tiers</p><h2>One clear goal at a time.</h2></div><p>Earn Platinum Points once per achieved tier each month.</p></section>
+   <section className="incentive-grid incentive-ladder">{INCENTIVE_TIERS.map((tier,index)=>{
+     const unlocked=rank>=tier.tier,active=next?.tier===tier.tier;
+     const Icon=index===0?Zap:index===1?BarChart3:index===2?Trophy:Gem;
+     return <article key={tier.tier} className={`panel incentive-card incentive-tier-card ${unlocked?"unlocked":""} ${active?"active-tier":""}`}>
+       <div className="tier-card-top"><span className="incentive-icon"><Icon/></span><span className="tier-state">{unlocked?"COMPLETE":active?"NEXT UP":"LOCKED"}</span></div>
+       <p className="eyebrow">Tier {tier.tier}</p><h2>{tier.name}</h2>
+       <div className="tier-requirements"><span><Gem size={15}/><b>{(tier.diamonds/1000).toLocaleString()}K</b><small>Diamonds</small></span><span><BarChart3 size={15}/><b>{tier.hours}h</b><small>Valid hours</small></span><span><CalendarCheck2 size={15}/><b>{tier.days}</b><small>Valid days</small></span></div>
+       <div className="tier-card-footer"><span>+{tier.points.toLocaleString()} Platinum Points {unlocked?"earned":"to unlock"}</span><ChevronRight size={17}/></div>
+     </article>;
+   })}</section>
+   <p className="fine-print">Platinum Points are calculated from imported statistics for the selected month. TikTok Backstage incentive bonuses have their own separate eligibility rules.</p>
+ </>;
 }
 
 function Campaigns() {
   return (
     <>
       <section className="page-heading"><div><p className="eyebrow">TikTok LIVE opportunities</p><h1>Campaign centre</h1><p>Find active TikTok campaigns, check eligibility and join the opportunities that fit your content.</p></div></section>
+      <CreatorCampaignBanners />
       <section className="campaign-hero panel">
         <div className="campaign-copy"><span className="campaign-badge"><Megaphone /> Official TikTok destination</span><h2>Your next opportunity could already be live.</h2><p>The TikTok Campaign Centre opens securely in a new tab, where you can view current activities and any account-specific requirements.</p><a href={CAMPAIGN_URL} target="_blank" rel="noreferrer">Open TikTok Campaign Centre <ExternalLink /></a></div>
         <div className="campaign-visual"><div className="phone-card"><span className="phone-glow" /><Megaphone /><small>CAMPAIGN CENTRE</small><strong>Discover.<br />Join.<br />Grow.</strong><i><Gem /> LIVE rewards</i></div></div>
@@ -688,6 +676,22 @@ function Campaigns() {
       </section>
     </>
   );
+}
+
+function Sponsors() {
+ const partners=[
+ {name:"TikFinity",url:"https://agency.tikfinity.com/join/platinum-pulse-network",intro:"Make your TikTok LIVE more interactive.",benefits:["Custom gift alerts and stream notifications","Text-to-speech and interactive overlays","Engagement tools for your LIVE audience"]},
+ {name:"BetterTok",url:"https://bettertok.app/partner/platinum-pulse",intro:"Tools for better LIVE production and engagement.",benefits:["LIVE overlays and alerts","Interactive games and viewer features","Voice and stream utilities"]},
+ ];
+ return <>
+ <section className="page-heading"><div><p className="eyebrow">Platinum Partner Benefits</p><h1>Sponsors & Discounts</h1><p>Explore tools to improve your LIVE experience and check exclusive offers through our partner links.</p></div></section>
+ <section className="incentive-grid">{partners.map(p=><article key={p.name} className="panel incentive-card" style={{display:"flex",flexDirection:"column",gap:16}}>
+ <span className="incentive-live-label"><Gem size={16}/> PARTNER BENEFITS</span><h2>{p.name}</h2><p>{p.intro}</p>
+ <div style={{display:"grid",gap:10}}>{p.benefits.map(b=><p key={b} style={{margin:0}}><ShieldCheck size={15} style={{display:"inline",verticalAlign:"middle",marginRight:8}}/>{b}</p>)}</div>
+ <a className="primary-button" href={p.url} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",justifyContent:"center",alignItems:"center",gap:8,textDecoration:"none",marginTop:"auto"}}>View discounts <ExternalLink size={16}/></a>
+ </article>)}</section>
+ <p className="fine-print">Partner offers and eligibility can change. Confirm the price and benefits directly on the partner page before purchasing.</p>
+ </>;
 }
 
 function BanHelp() {
@@ -1082,7 +1086,7 @@ export default function Home() {
       const { error: sessionError } = await supabase.auth.setSession({ access_token: result.access_token, refresh_token: result.refresh_token });
       if (sessionError) { setBusy(false); return setError(sessionError.message); }
       const next = result.profile as Profile;
-      window.localStorage.removeItem("ppv_creator"); setProfile(next); setCurrent("managerChat"); await loadData(next); setBusy(false);
+      window.localStorage.removeItem("ppv_creator"); setProfile(next); setCurrent("managerControl"); await loadData(next); setBusy(false);
     } catch (e) { setBusy(false); setError(e instanceof Error ? e.message : "Manager login failed."); }
   };
 
@@ -1111,7 +1115,7 @@ export default function Home() {
         const { error: sessionError } = await supabase.auth.setSession({ access_token: staffResult.access_token, refresh_token: staffResult.refresh_token });
         if (sessionError) throw sessionError;
         const next = staffResult.profile as Profile;
-        window.localStorage.removeItem("ppv_creator"); setProfile(next); setCurrent("managerChat"); await loadData(next); setBusy(false); return;
+        window.localStorage.removeItem("ppv_creator"); setProfile(next); setCurrent("managerControl"); await loadData(next); setBusy(false); return;
       }
 
       // The Owner uses the same single box with ADMIN_LOGIN_CODE.
@@ -1155,7 +1159,7 @@ export default function Home() {
       if (found) {
         const next = found as Profile;
         setProfile(next);
-        if (next.role === "manager" && new URLSearchParams(window.location.search).get("view") !== "assistant") setCurrent("managerChat");
+        if (next.role === "manager") setCurrent("managerControl");
         await loadData(next);
       }
     });
@@ -1205,15 +1209,16 @@ export default function Home() {
   const currentRecord = monthlyRecords.find((item) => cleanUsername(item.username) === cleanUsername(linkedUsername)) || {...emptyEdit, username: linkedUsername};
   const dataProfile = {...profile, username: linkedUsername || profile.username};
   return (
-    <AppShell profile={profile} records={records} current={current} setCurrent={(view) => {setCurrent(view);const url=new URL(window.location.href);if(view==="assistant")url.searchParams.set("view","assistant");else {url.searchParams.delete("view");url.searchParams.delete("assistantTab");}window.history.replaceState({},"",url.pathname+url.search);}} onLogout={logout}>
+    <AppShell profile={profile} records={records} current={current} setCurrent={setCurrent} onLogout={logout}>
       {current === "dashboard" && profile.role !== "creator" && !profile.tiktok_username && <section className="panel"><h2>Link your TikTok account</h2><p>The owner can link your TikTok username in Manager accounts to show your personal performance here.</p></section>}
       {current === "dashboard" && <Dashboard profile={dataProfile} record={currentRecord} dailyRecords={dailyRecords.filter((item) => cleanUsername(item.username) === cleanUsername(profile.tiktok_username || profile.username))} availableMonths={availableMonths} selectedMonth={effectiveMonth} setSelectedMonth={setSelectedMonth} upcomingBattle={upcomingBattle} records={records} onViewBattles={() => setCurrent("arrangedBattles")} />}
       {current === "leaderboard" && <Leaderboard records={monthlyRecords.filter(record => !record.leaderboard_hidden)} currentUsername={profile.username} availableMonths={availableMonths} selectedMonth={effectiveMonth} setSelectedMonth={setSelectedMonth} />}
-      {current === "incentives" && <><Incentives record={currentRecord} /><Campaigns /></>}
+      {current === "incentives" && <Incentives record={currentRecord} />}
+      {current === "campaigns" && <Campaigns />}
+      {current === "sponsors" && <Sponsors />}
+      {current === "banHelp" && <BanHelp />}
       {current === "arrangedBattles" && <ArrangedBattles profile={profile} records={records} onBattlesChanged={() => refreshUpcomingBattle(profile)} />}
-      {current === "managerChat" && <>{profile.role === "creator" ? <QuickManager profile={profile} /> : <StaffInbox profile={profile} />}<details className="panel combined-help"><summary><LifeBuoy size={18} /> Ban help</summary><BanHelp /></details></>}
       {current === "managerControl" && profile.role !== "creator" && <ManagerControl profile={profile} records={records} onBattlesChanged={() => refreshUpcomingBattle(profile)} />}
-      {current === "assistant" && profile.role !== "creator" && <PlatinumAssistant profile={profile} onLinked={() => loadData(profile)} />}
       {current === "managers" && profile.role === "admin" && <><section className="page-heading"><div><p className="eyebrow">Owner controls</p><h1>Managers</h1><p>Create manager accounts, assign passwords and link their TikTok profiles.</p></div></section><ManagerAdmin /></>}
       {current === "admin" && profile.role === "admin" && <Admin records={records} dailyRecords={dailyRecords} refresh={() => loadData(profile)} configured={supabaseConfigured} />}
     </AppShell>
