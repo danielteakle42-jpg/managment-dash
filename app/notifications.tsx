@@ -140,13 +140,23 @@ export default function Notifications({profile,onOpen}:{profile:Profile;onOpen:(
   };
   const test=async()=>{
     setPushBusy(true);
+    setPushMessage("");
     try{
-      const r=await fetch("/api/push/subscription",{method:"POST",headers:await headers(true),body:JSON.stringify({action:"test"})});
+      if(!("Notification" in window)||Notification.permission!=="granted") {
+        throw new Error("Your phone has not allowed notifications. Enable alerts in your phone's app settings.");
+      }
+      const reg=await navigator.serviceWorker.ready;
+      const subscription=await reg.pushManager.getSubscription();
+      if(!subscription) throw new Error("This phone is not registered. Turn phone alerts on again.");
+      const r=await fetch("/api/push/subscription",{
+        method:"POST",headers:await headers(true),
+        body:JSON.stringify({action:"test",endpoint:subscription.endpoint}),
+      });
       const data=await r.json();
-      if(!r.ok)throw new Error(data.error||"Test failed.");
-      setPushMessage("Test queued. It should appear on your phone shortly.");
+      if(!r.ok)throw new Error(data.error||"The phone push service did not accept the test.");
+      setPushMessage("Test sent to your phone's push service. Check the lock screen or notification centre. If nothing appears, check your phone's notification settings and Focus/Do Not Disturb.");
       void load();
-    }catch(err){setPushMessage(err instanceof Error?err.message:"Could not queue test alert.");}
+    }catch(err){setPushMessage(err instanceof Error?err.message:"Could not send a system notification.");}
     finally{setPushBusy(false);}
   };
   return <div className="notification-wrap" ref={ref}>
@@ -154,13 +164,14 @@ export default function Notifications({profile,onOpen}:{profile:Profile;onOpen:(
     {open&&<div className="notification-pop platinum-phone-notifications">
       <div className="notification-head"><b>Notifications</b><button onClick={()=>void mark()}><CheckCheck size={15}/> Mark read</button></div>
       <section className="platinum-push-setup">
-        <div className="platinum-push-heading"><Smartphone size={19}/><div><strong>Phone notifications</strong><small>{pushEnabled?"Enabled on this phone":"Get alerts when the app is closed"}</small></div></div>
-        {isIOS&&!isInstalled&&<p className="platinum-push-hint">iPhone: First use Safari → Share → Add to Home Screen. Open the installed app to enable alerts.</p>}
+        <div className="platinum-push-heading"><Smartphone size={19}/><div><strong>Phone lock-screen alerts</strong><small>{pushEnabled?"System push enabled on this device":"Get alerts in your phone notification tray, even with the app closed"}</small></div></div>
+        {isIOS&&!isInstalled&&<p className="platinum-push-hint">iPhone: Open this website in Safari, tap Share → Add to Home Screen, then open Creator Hub from the Home Screen. iOS 16.4 or later is required for phone push alerts.</p>}
+        {typeof window!=="undefined"&&"Notification" in window&&Notification.permission==="denied"&&<p className="platinum-push-hint">Notifications are blocked in your phone settings. Allow notifications for Creator Hub, then try again.</p>}
         <div className="platinum-push-actions">
           <button type="button" disabled={pushBusy} onClick={()=>void(pushEnabled?disablePhone():enablePhone())}>
             {pushEnabled?<BellOff size={15}/>:<BellRing size={15}/>} {pushEnabled?"Turn off phone alerts":"Enable phone alerts"}
           </button>
-          {pushEnabled&&<button type="button" disabled={pushBusy} onClick={()=>void test()}><Send size={14}/> Test alert</button>}
+          {pushEnabled&&<button type="button" disabled={pushBusy} onClick={()=>void test()}><Send size={14}/> Send lock-screen test</button>}
         </div>
         {pushEnabled&&<div className="platinum-push-categories">{categoryLabels.map(item=><label key={item.key}>
           <input type="checkbox" checked={categories[item.key]} onChange={()=>void toggleCategory(item.key)}/>
