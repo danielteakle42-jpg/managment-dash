@@ -1008,7 +1008,7 @@ export default function Home() {
   const today = new Date();
   const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
-  const [current, setCurrent] = useState<View>(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("view") === "assistant" ? "assistant" : "dashboard");
+  const [current, setCurrent] = useState<View>("dashboard");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [upcomingBattle, setUpcomingBattle] = useState<UpcomingBattle | null>(null);
