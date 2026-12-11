@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { currentCreator } from "../../creator-login/session";
 import { serverClient, staffFromRequest } from "../../_server";
-import { validPushEndpoint } from "../_webpush";
+import { deliverWebPush, validPushEndpoint } from "../_webpush";
 
 export const runtime = "nodejs";
 const clean = (value: string) => value.trim().replace(/^@/, "").toLowerCase();
@@ -44,17 +44,58 @@ export async function POST(request: Request) {
     const input = await request.json() as { action?: string; endpoint?: string; keys?: { p256dh?: string; auth?: string }; categories?: Record<string, boolean> };
     const db = serverClient();
     if (input.action === "test") {
+      if (typeof input.endpoint !== "string" || !validPushEndpoint(input.endpoint)) {
+        return NextResponse.json({ error: "Enable phone notifications on this device before testing." }, { status: 400 });
+      }
+      const { data: subscription, error: subscriptionError } = await db.from("push_subscriptions")
+        .select("id,endpoint,p256dh,auth").eq("username", username).eq("endpoint", input.endpoint)
+        .eq("active", true).maybeSingle();
+      if (subscriptionError) throw subscriptionError;
+      if (!subscription) {
+        return NextResponse.json({ error: "This phone is not subscribed. Tap Enable phone alerts first." }, { status: 409 });
+      }
       const since = new Date(Date.now() - 120000).toISOString();
       const { data: recent } = await db.from("hub_notifications").select("id")
         .eq("recipient_username", username).eq("type", "test").gte("created_at", since).limit(1);
       if (recent?.length) return NextResponse.json({ error: "You can send another test in two minutes." }, { status: 429 });
-      const { error } = await db.from("hub_notifications").insert({
-        recipient_username: username, type: "test", title: "Platinum notifications are working!",
-        body: "Your phone is ready for campaign, incentive and arranged battle alerts.",
+      const { data: notification, error: notificationError } = await db.from("hub_notifications").insert({
+        recipient_username: username, type: "test", title: "Platinum phone alerts are working!",
+        body: "This is a real system push notification. Future campaign, incentive and battle updates can appear here too.",
         link_view: "dashboard",
-      });
-      if (error) throw error;
-      return NextResponse.json({ ok: true });
+      }).select("id").single();
+      if (notificationError || !notification) throw notificationError || new Error("Could not create test notification.");
+      const { data: keys, error: configError } = await db.from("push_server_config")
+        .select("vapid_public_key,vapid_private_key").eq("id", true).single();
+      if (configError || !keys) throw configError || new Error("Push keys are unavailable.");
+      // Send directly so the test confirms system push rather than only the in-app inbox.
+      try {
+        const pushStatus = await deliverWebPush(subscription, keys, {
+          id: notification.id,
+          title: "Platinum phone alerts are working!",
+          body: "This is a real system push notification. Future campaign, incentive and battle updates can appear here too.",
+          link_view: "dashboard",
+        });
+        await db.from("push_deliveries").upsert({
+          notification_id: notification.id, subscription_id: subscription.id,
+          status: "sent", attempts: 1, updated_at: new Date().toISOString(),
+        }, { onConflict: "notification_id,subscription_id" });
+        await db.from("push_subscriptions").update({ last_success_at: new Date().toISOString() }).eq("id",subscription.id);
+        return NextResponse.json({
+          ok: true, acceptedByPushService: true, pushStatus,
+          message: "Push service accepted the phone notification. Check your notification tray or lock screen.",
+        });
+      } catch (error) {
+        // Preserve the notification in the in-app inbox and queue it for automatic retry.
+        await db.from("push_deliveries").upsert({
+          notification_id: notification.id, subscription_id: subscription.id,
+          status: "retry", attempts: 1, next_attempt_at: new Date(Date.now() + 60000).toISOString(),
+          last_error: error instanceof Error ? error.message.slice(0,150) : "Push delivery failed",
+          updated_at: new Date().toISOString(),
+        }, { onConflict: "notification_id,subscription_id" });
+        return NextResponse.json({
+          error: "Phone push service did not accept the alert. A retry is scheduled. Check notifications permission or re-enable alerts.",
+        }, { status: 502 });
+      }
     }
     if (typeof input.endpoint !== "string" || input.endpoint.length > 2048 || !validPushEndpoint(input.endpoint)) {
       return NextResponse.json({ error: "This phone's push service is not supported." }, { status: 400 });
