@@ -413,6 +413,8 @@ export default function ArrangedBattles({ profile, records, onBattlesChanged }: 
   // The featured "Next Up" battle is always the earliest upcoming battle by scheduled date + time.
   const banner = upcomingMatches[0];
   const openSlots = bookings.filter((booking) => !booking.paired_match_id && new Date(`${booking.battle_date}T${booking.battle_time || "00:00"}:00`).getTime() >= Date.now()).length;
+  const myOpenBookings = bookings.filter((b) => cleanUsername(b.username)===cleanUsername(profile.username) && !b.paired_match_id && new Date(`${b.battle_date}T${b.battle_time || "00:00"}:00`).getTime() >= Date.now()).length;
+  const myPairedBookings = upcomingMatches.filter((m)=>m.battle_match_entries.some((e)=>cleanUsername(e.username)===cleanUsername(profile.username))).length;
   const restMatches = useMemo(() => upcomingMatches.slice(1), [upcomingMatches]);
 
   const notify = (text: string) => {
@@ -433,7 +435,7 @@ export default function ArrangedBattles({ profile, records, onBattlesChanged }: 
     if (error) return notify(error.message);
     setBookingModal(null);
     setDayModal(null);
-    notify("Availability added.");
+    notify("Your time is saved! A manager will match you with another creator.");
     await loadAll();
   };
 
@@ -636,16 +638,25 @@ export default function ArrangedBattles({ profile, records, onBattlesChanged }: 
     <>
       <div className="battle-refresh-layout">
         <section className="page-heading battle-refresh-heading">
-          <div><p className="eyebrow">PLATINUM BATTLE ARENA</p><h1>Arranged Battles</h1><p>Book your slot, get matched, and take on another Platinum creator.</p></div>
+          <div><p className="eyebrow">PLATINUM BATTLE ARENA</p><h1>Arranged Battles</h1><p>Choose a day and time. Your manager will arrange a 1v1 opponent.</p></div>
           <button type="button" className="secondary-button" onClick={() => loadAll()} disabled={busy}><RefreshCw size={16} /> Refresh</button>
         </section>
 
+        {!canPair && <section className="battle-creator-steps" aria-label="How to book an arranged battle">
+          <div><span>1</span><strong>Choose a date</strong><small>Tap an available day below.</small></div>
+          <div><span>2</span><strong>Pick a time</strong><small>Save when you can go LIVE.</small></div>
+          <div><span>3</span><strong>Get matched</strong><small>Your manager confirms an opponent.</small></div>
+        </section>}
+        {!canPair && <section className="battle-my-status" aria-label="Your battle status">
+          <div><span className="eyebrow">MY BATTLE BOOKINGS</span><strong>{myOpenBookings} waiting · {myPairedBookings} confirmed</strong><small>Waiting means you've booked a time but haven't been paired yet.</small></div>
+          <button type="button" onClick={()=>calendarRef.current?.scrollIntoView({behavior:"smooth",block:"start"})}>Book a 1v1 <ChevronRight size={16}/></button>
+        </section>}
         <section className="battle-arena-overview" aria-label="Battle overview">
           <div><span><Swords size={15}/> CONFIRMED BATTLES</span><strong>{upcomingMatches.length}</strong><small>Upcoming 1v1 matchups</small></div>
           <div><span><Users size={15}/> OPEN BOOKINGS</span><strong>{openSlots}</strong><small>Waiting to be paired</small></div>
           <div className="battle-arena-book-cta">
             <span><CalendarCheck2 size={15}/> {canPair ? "MANAGER ARENA" : "YOUR NEXT CHALLENGE"}</span>
-            <strong>{canPair ? "Build a matchup" : "Ready for a 1v1?"}</strong>
+            <strong>{canPair ? "Build a matchup" : "Choose your day & time"}</strong>
             <button type="button" onClick={() => (canPair ? pairingRef : calendarRef).current?.scrollIntoView({behavior:"smooth",block:"start"})}>
               {canPair ? "Pair creators" : "Choose your battle date"} <ChevronRight size={16}/>
             </button>
@@ -690,7 +701,7 @@ export default function ArrangedBattles({ profile, records, onBattlesChanged }: 
       </section>
 
       <section className="battle-arena-calendar-section" ref={calendarRef}>
-        <div className="battle-arena-calendar-intro"><div><p className="eyebrow">BATTLE BOOKINGS</p><h2>Choose a date</h2><p>Tap a day to see booked slots{canPair ? " and manage upcoming matchups" : " or add your availability"}.</p></div></div>
+        <div className="battle-arena-calendar-intro"><div><p className="eyebrow">BATTLE BOOKINGS</p><h2>{canPair ? "Battle calendar" : "Step 1 · Choose your date"}</h2><p>{canPair ? "Tap any day to see creators who booked." : "Tap the day you want to battle. You can pick your LIVE time next."}</p></div></div>
       <div className="month-nav">
         <button type="button" className="icon-button" onClick={() => { if (viewMonth === 0) { setViewMonth(11); setViewYear((y) => y - 1); } else setViewMonth((m) => m - 1); }}><ChevronLeft /></button>
         <div className="month-label">{MONTH_NAMES[viewMonth]} {viewYear}</div>
@@ -709,7 +720,7 @@ export default function ArrangedBattles({ profile, records, onBattlesChanged }: 
           const paired = dayBookings.some((b) => b.paired_match_id);
           const isToday = isCurrentRealMonth && day === today.getDate();
           return (
-            <button type="button" key={day} className={`battle-day-cell ${isToday ? "today" : ""}`} onClick={() => setDayModal(day)}>
+            <button type="button" key={day} className={`battle-day-cell ${isToday ? "today" : ""}`} onClick={() => { setDayModal(day); if (!canPair) setBookingModal(day); }}>
               <span className="battle-day-num">{day}</span>
               {dayBookings.length > 0 && (
                 <span className={`battle-day-badge ${paired ? "paired" : ""} ${mine ? "mine" : ""}`}>{dayBookings.length} booked</span>
@@ -722,14 +733,14 @@ export default function ArrangedBattles({ profile, records, onBattlesChanged }: 
 
       {!isAdmin && (
         <section className="panel battle-refresh-availability">
-          <h3>My availability</h3>
-          <p className="panel-sub">Slots you&apos;ve booked this month. Remove anything you no longer need.</p>
-          {myBookings.length === 0 && <div className="empty-state">No availability booked for {MONTH_NAMES[viewMonth]} yet — tap a day on the calendar to add a slot.</div>}
+          <h3>My booked times</h3>
+          <p className="panel-sub">Waiting = your manager has not assigned an opponent yet. Matched = your battle is confirmed. You can remove a time if your plans change.</p>
+          {myBookings.length === 0 && <div className="empty-state">No times booked for {MONTH_NAMES[viewMonth]} yet. Tap a date in the calendar above to start.</div>}
           {myBookings.map((b) => {
             const [, , d] = b.battle_date.split("-").map(Number);
             return (
               <div key={b.id} className="battle-slot-row">
-                <div className="battle-slot-meta"><b>{MONTH_NAMES[viewMonth]} {d}</b> · {timeLabel(b.battle_time)} · {b.paired_match_id ? <span className="tag paired">Paired ✓</span> : <span className="tag">Unpaired</span>}</div>
+                <div className="battle-slot-meta"><b>{MONTH_NAMES[viewMonth]} {d}</b> · {timeLabel(b.battle_time)} · {b.paired_match_id ? <span className="tag paired">Matched ✓</span> : <span className="tag">Waiting for opponent</span>}</div>
                 <button type="button" className="danger-button" onClick={() => removeBooking(b)} disabled={busy}>Remove</button>
               </div>
             );
@@ -814,18 +825,18 @@ export default function ArrangedBattles({ profile, records, onBattlesChanged }: 
       {bookingModal !== null && (
         <div className="overlay show" onClick={(e) => { if (e.target === e.currentTarget) setBookingModal(null); }}>
           <div className="modal">
-            <h3>Book 1v1 availability</h3>
-            <p className="modal-sub">{MONTH_NAMES[viewMonth]} {bookingModal}, {viewYear} — as @{profile.username}</p>
+            <h3>Step 2 · Choose your LIVE time</h3>
+            <p className="modal-sub">Battle date: {MONTH_NAMES[viewMonth]} {bookingModal}, {viewYear} · @{profile.username}</p>
             <div className="form-group">
-              <label className="field-label">Battle time</label>
+              <label className="field-label">What time can you go LIVE?</label>
               <select value={bookingTime} onChange={(e) => setBookingTime(e.target.value)}>
                 {TIME_OPTIONS.map((t) => <option key={t} value={t}>{timeLabel(t)}</option>)}
               </select>
             </div>
-            <div className="battle-format-note"><Swords size={16} /><div><b>1v1 battle</b><span>All arranged battles are creator vs creator.</span></div></div>
+            <div className="battle-format-note"><Swords size={16} /><div><b>1v1 battle</b><span>After you book, your manager will choose an opponent and confirm your 1v1.</span></div></div>
             <div className="modal-actions">
               <button type="button" className="secondary-button" onClick={() => setBookingModal(null)}>Cancel</button>
-              <button type="button" className="primary-button" disabled={busy} onClick={bookAvailability}>Add availability</button>
+              <button type="button" className="primary-button" disabled={busy} onClick={bookAvailability}>Confirm my time</button>
             </div>
           </div>
         </div>
