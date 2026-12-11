@@ -341,7 +341,7 @@ function Login({
     <section className="login-panel"><form className="login-card" onSubmit={submit}><img src="/platinum-logo.jpg" alt="Platinum Pulse Network" className="login-logo"/><div className="login-heading"><p className="eyebrow">Welcome back</p><h2>Login</h2><p>{staff ? "Enter your staff access code." : "Enter your TikTok username to access your creator dashboard."}</p></div>
       <label>{staff ? "Staff access code" : "TikTok username"}<div className="input-wrap"><CircleUserRound size={18}/><input type={staff ? "password" : "text"} value={credential} onChange={e=>setCredential(e.target.value)} autoComplete="off" placeholder={staff ? "Access code" : "@username"} required/></div></label>
       {error&&<p className="form-error">{error}</p>}<button className="primary-button" disabled={busy}>{busy?'Signing in…':'Access dashboard'}<ChevronRight size={18}/></button>
-      <button type="button" className="secondary-button" disabled={busy} onClick={()=>{setStaff(!staff);setCredential("");setPassword("");}}>{staff ? "Creator login" : "Admin / manager login"}</button>
+      <button type="button" className="secondary-button" disabled={busy} onClick={()=>{setStaff(!staff);setCredential("");}}>{staff ? "Creator login" : "Admin / manager login"}</button>
     </form></section></main>;
 }
 
