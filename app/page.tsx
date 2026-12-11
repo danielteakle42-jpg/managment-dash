@@ -988,6 +988,16 @@ export default function Home() {
   const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
   const [selectedMonth, setSelectedMonth] = useState(currentMonth);
   const [current, setCurrent] = useState<View>("dashboard");
+  useEffect(() => {
+    const openPushView = () => {
+      const target = new URLSearchParams(window.location.search).get("view");
+      const allowed: View[] = ["dashboard", "leaderboard", "campaigns", "arrangedBattles", "sponsors", "banHelp"];
+      if (target && allowed.includes(target as View)) setCurrent(target as View);
+    };
+    openPushView();
+    window.addEventListener("popstate", openPushView);
+    return () => window.removeEventListener("popstate", openPushView);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [upcomingBattle, setUpcomingBattle] = useState<UpcomingBattle | null>(null);
