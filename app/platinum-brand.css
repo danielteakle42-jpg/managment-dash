@@ -298,3 +298,7 @@ main.content:has(.platinum-assistant) > .leaderboard-filter-bar { display: none 
   .platinum-assistant .brief { align-items: flex-start; flex-direction: column; }
   .platinum-assistant .brief .btn { width: 100%; }
 }
+
+/* New square Platinum panther emblem. */
+.login-logo {aspect-ratio:1/1 !important;object-fit:contain !important;}
+.topbar-brand img {aspect-ratio:1/1;object-fit:contain;}

@@ -30,9 +30,9 @@ export const metadata: Metadata = {
   themeColor: "#020914",
   appleWebApp: { capable: true, title: "Creator Hub", statusBarStyle: "black-translucent" },
   icons: {
-    icon: [{ url: "/favicon-platinum.png", type: "image/png" }, { url: "/app-icon-platinum.png", sizes: "512x512", type: "image/png" }],
-    shortcut: "/favicon-platinum.png",
-    apple: "/apple-touch-icon-platinum.png",
+    icon: [{ url: "/platinum-panther-logo.webp", sizes: "160x160", type: "image/webp" }],
+    shortcut: "/platinum-panther-logo.webp",
+    apple: "/platinum-panther-logo.webp",
   },
 };
 
