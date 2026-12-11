@@ -2128,3 +2128,10 @@ html,body{max-width:100%;overflow-x:hidden}
  .incentive-grid.incentive-ladder.tier-carousel>.incentive-tier-card { flex-basis:85%; min-width:255px; }
  .tier-carousel-controls button { padding:9px 12px; }
 }
+
+/* Deterministic tier pager: controls update the rendered tier rather than relying on browser scroll. */
+.incentive-grid.incentive-ladder.tier-carousel.tier-single { display:block !important; overflow:visible !important; padding:8px 3px 22px; scroll-snap-type:none; }
+.incentive-grid.incentive-ladder.tier-carousel.tier-single>.incentive-tier-card { width:100%; max-width:540px; min-width:0; margin:0 auto; scroll-snap-align:none; }
+.tier-carousel-controls button:disabled { opacity:.38; cursor:not-allowed; }
+.tier-carousel-controls button:disabled:hover { background:rgba(15,59,91,.6); }
+@media (max-width:760px) { .incentive-grid.incentive-ladder.tier-carousel.tier-single>.incentive-tier-card { width:100%; min-width:0; } }
