@@ -8,15 +8,16 @@
   "theme_color": "#043544",
   "icons": [
     {
+      "src": "/platinum-panther-logo.webp",
+      "sizes": "160x160",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
       "src": "/app-icon-platinum.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/apple-touch-icon-platinum.png",
-      "sizes": "180x180",
-      "type": "image/png"
+      "purpose": "maskable"
     }
   ]
 }
