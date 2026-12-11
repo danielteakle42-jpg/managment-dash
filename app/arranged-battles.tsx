@@ -800,7 +800,7 @@ export default function ArrangedBattles({ profile, records, onBattlesChanged }: 
 
       </div>
 
-      {dayModal !== null && (
+      {dayModal !== null && (canPair || bookingModal === null) && (
         <div className="overlay show" onClick={(e) => { if (e.target === e.currentTarget) setDayModal(null); }}>
           <div className="modal">
             <h3>{MONTH_NAMES[viewMonth]} {dayModal}, {viewYear}</h3>
@@ -823,7 +823,7 @@ export default function ArrangedBattles({ profile, records, onBattlesChanged }: 
       )}
 
       {bookingModal !== null && (
-        <div className="overlay show" onClick={(e) => { if (e.target === e.currentTarget) setBookingModal(null); }}>
+        <div className="overlay show" onClick={(e) => { if (e.target === e.currentTarget) {setBookingModal(null);setDayModal(null);} }}>
           <div className="modal">
             <h3>Step 2 · Choose your LIVE time</h3>
             <p className="modal-sub">Battle date: {MONTH_NAMES[viewMonth]} {bookingModal}, {viewYear} · @{profile.username}</p>
@@ -835,7 +835,7 @@ export default function ArrangedBattles({ profile, records, onBattlesChanged }: 
             </div>
             <div className="battle-format-note"><Swords size={16} /><div><b>1v1 battle</b><span>After you book, your manager will choose an opponent and confirm your 1v1.</span></div></div>
             <div className="modal-actions">
-              <button type="button" className="secondary-button" onClick={() => setBookingModal(null)}>Cancel</button>
+              <button type="button" className="secondary-button" onClick={() => {setBookingModal(null);setDayModal(null);}}>Cancel</button>
               <button type="button" className="primary-button" disabled={busy} onClick={bookAvailability}>Confirm my time</button>
             </div>
           </div>
