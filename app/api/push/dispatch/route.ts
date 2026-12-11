@@ -21,16 +21,38 @@ export async function POST(request: Request) {
     }
 
     const earliest = new Date(Date.now() - 72 * 3600_000).toISOString();
-    const [{ data: notifications, error: ne }, { data: subscriptions, error: se }] = await Promise.all([
-      db.from("hub_notifications").select("id,recipient_username,type,title,body,link_view,created_at")
-        .not("recipient_username","is",null).gte("created_at", earliest)
-        .order("created_at", { ascending: false }).limit(1500),
-      db.from("push_subscriptions").select("id,username,endpoint,p256dh,auth,created_at,categories,active")
-        .eq("active", true).limit(1500),
+    const subs: SubscriberRow[] = [];
+    const allNotifs: NotificationRow[] = [];
+    const pageSize = 500;
+    await Promise.all([
+      (async () => {
+        let after = 0;
+        for (;;) {
+          const { data, error } = await db.from("hub_notifications")
+            .select("id,recipient_username,type,title,body,link_view,created_at")
+            .not("recipient_username", "is", null).gte("created_at", earliest)
+            .gt("id", after).order("id").limit(pageSize);
+          if (error) throw error;
+          if (!data?.length) break;
+          allNotifs.push(...data);
+          after = data[data.length - 1].id;
+          if (data.length < pageSize) break;
+        }
+      })(),
+      (async () => {
+        let after = 0;
+        for (;;) {
+          const { data, error } = await db.from("push_subscriptions")
+            .select("id,username,endpoint,p256dh,auth,created_at,categories,active")
+            .eq("active", true).gt("id", after).order("id").limit(pageSize);
+          if (error) throw error;
+          if (!data?.length) break;
+          subs.push(...data);
+          after = data[data.length - 1].id;
+          if (data.length < pageSize) break;
+        }
+      })(),
     ]);
-    if (ne || se) throw ne || se;
-    const subs = (subscriptions || []) as SubscriberRow[];
-    const allNotifs = (notifications || []) as NotificationRow[];
     const grouped = new Map<string, SubscriberRow[]>();
     for (const sub of subs) grouped.set(sub.username, [...(grouped.get(sub.username) || []), sub]);
     const deliveries: { notification_id: number; subscription_id: number; status: string }[] = [];
@@ -49,8 +71,13 @@ export async function POST(request: Request) {
       if (error) throw error;
     }
 
+    // The dispatch function can run for at most one minute. Reclaim interrupted sends.
+    const { error: recoveryError } = await db.from("push_deliveries")
+      .update({ status: "retry", next_attempt_at: new Date().toISOString() })
+      .eq("status", "sending").lt("updated_at", new Date(Date.now() - 120000).toISOString());
+    if (recoveryError) throw recoveryError;
     const { data: pending, error: pe } = await db.from("push_deliveries").select("notification_id,subscription_id,status,attempts")
-      .in("status", ["pending","retry"]).lt("attempts", 4)
+      .in("status", ["pending","retry"])
       .lte("next_attempt_at", new Date().toISOString()).order("next_attempt_at", { ascending: true }).limit(120);
     if (pe) throw pe;
     const selected = (pending || []) as DeliveryRow[];
@@ -61,11 +88,21 @@ export async function POST(request: Request) {
       await Promise.all(selected.slice(i, i + 8).map(async row => {
         const sub = subMap.get(row.subscription_id);
         const n = notifMap.get(row.notification_id);
-        if (!sub || !n) return;
-        const { data: claimed } = await db.from("push_deliveries")
+        const category = n?.type === "campaign" ? "campaigns" : n?.type === "milestones" ? "milestones" :
+          n?.type === "battles" ? "battles" : "announcements";
+        if (!sub || !n || sub.username !== n.recipient_username || sub.categories?.[category] === false ||
+            new Date(n.created_at) < new Date(sub.created_at)) {
+          const { error } = await db.from("push_deliveries").update({ status: "expired" })
+            .eq("notification_id", row.notification_id).eq("subscription_id", row.subscription_id)
+            .in("status", ["pending", "retry"]);
+          if (error) throw error;
+          return;
+        }
+        const { data: claimed, error: claimError } = await db.from("push_deliveries")
           .update({ status: "sending", attempts: row.attempts + 1, updated_at: new Date().toISOString() })
           .eq("notification_id", row.notification_id).eq("subscription_id", row.subscription_id)
           .in("status", ["pending","retry"]).select("notification_id").maybeSingle();
+        if (claimError) throw claimError;
         if (!claimed) return;
         try {
           await deliverWebPush(sub as PushEndpoint, config, {
