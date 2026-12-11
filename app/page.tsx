@@ -338,7 +338,7 @@ function Login({
   const submit=(event:FormEvent)=>{event.preventDefault();onAccessLogin(credential.trim(),"",staff);};
   return <main className="login-page"><div className="ambient ambient-one"/><div className="ambient ambient-two"/>
     <section className="login-art" aria-label="Platinum Pulse Network"><div className="login-art-copy"><span className="eyebrow"><Zap size={14}/> Creator performance hub</span><h1>Own your hours.<br/><span>Build your pulse.</span></h1><p>One focused place for your LIVE progress, rankings, incentives and active TikTok campaigns.</p><div className="trust-row"><span><ShieldCheck size={16}/> Private creator access</span><span><Sparkles size={16}/> Live performance insights</span></div></div></section>
-    <section className="login-panel"><form className="login-card" onSubmit={submit}><img src="/platinum-logo.jpg" alt="Platinum Pulse Network" className="login-logo"/><div className="login-heading"><p className="eyebrow">Welcome back</p><h2>Login</h2><p>{staff ? "Enter your staff access code." : "Enter your TikTok username to access your creator dashboard."}</p></div>
+    <section className="login-panel"><form className="login-card" onSubmit={submit}><img src="/platinum-panther-logo.webp" alt="Platinum panther emblem" className="login-logo"/><div className="login-heading"><p className="eyebrow">Welcome back</p><h2>Login</h2><p>{staff ? "Enter your staff access code." : "Enter your TikTok username to access your creator dashboard."}</p></div>
       <label>{staff ? "Staff access code" : "TikTok username"}<div className="input-wrap"><CircleUserRound size={18}/><input type={staff ? "password" : "text"} value={credential} onChange={e=>setCredential(e.target.value)} autoComplete="off" placeholder={staff ? "Access code" : "@username"} required/></div></label>
       {error&&<p className="form-error">{error}</p>}<button className="primary-button" disabled={busy}>{busy?'Signing in…':'Access dashboard'}<ChevronRight size={18}/></button>
       <button type="button" className="secondary-button" disabled={busy} onClick={()=>{setStaff(!staff);setCredential("");}}>{staff ? "Creator login" : "Admin / manager login"}</button>
@@ -376,7 +376,7 @@ function AppShell({
       <div className="main-column">
         <header className="topbar simplified-topbar">
           <button className="topbar-brand" type="button" onClick={() => setCurrent("dashboard")} aria-label="Go to My Progress">
-            <img src="/platinum-logo.jpg" alt="" /><span><strong>PLATINUM PULSE</strong><small>CREATOR HUB</small></span>
+            <img src="/platinum-panther-logo.webp" alt="" /><span><strong>PLATINUM PULSE</strong><small>CREATOR HUB</small></span>
           </button>
           <div className="topbar-identity"><Avatar record={ownRecord || {username:profile.username}} /><span>{profile.role === "admin" ? "Owner" : profile.role === "manager" ? (profile.display_name || profile.username) : `@${profile.username}`}</span></div>
           <Notifications profile={profile} onOpen={view => setCurrent(view as View)} />
