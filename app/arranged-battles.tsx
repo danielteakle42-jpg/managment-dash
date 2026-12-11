@@ -335,6 +335,8 @@ export default function ArrangedBattles({ profile, records, onBattlesChanged }: 
   const [pairSelection, setPairSelection] = useState<Map<number, "A" | "B">>(new Map());
   const [showMoreBattles, setShowMoreBattles] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const calendarRef = useRef<HTMLElement>(null);
+  const pairingRef = useRef<HTMLElement>(null);
 
   const loadAll = async () => {
     if (!supabase) return;
@@ -410,6 +412,7 @@ export default function ArrangedBattles({ profile, records, onBattlesChanged }: 
 
   // The featured "Next Up" battle is always the earliest upcoming battle by scheduled date + time.
   const banner = upcomingMatches[0];
+  const openSlots = bookings.filter((booking) => !booking.paired_match_id && new Date(`${booking.battle_date}T${booking.battle_time || "00:00"}:00`).getTime() >= Date.now()).length;
   const restMatches = useMemo(() => upcomingMatches.slice(1), [upcomingMatches]);
 
   const notify = (text: string) => {
@@ -631,14 +634,27 @@ export default function ArrangedBattles({ profile, records, onBattlesChanged }: 
 
   return (
     <>
-      <section className="page-heading">
-        <div><p className="eyebrow">1v1 creator battle arena</p><h1>Arranged Battles</h1><p>Book a time, get paired, then show up ready. Every arranged battle is now a clean 1v1.</p></div>
-        <button type="button" className="secondary-button" onClick={() => loadAll()} disabled={busy}><RefreshCw size={16} /> Refresh</button>
-      </section>
+      <div className="battle-refresh-layout">
+        <section className="page-heading battle-refresh-heading">
+          <div><p className="eyebrow">PLATINUM BATTLE ARENA</p><h1>Arranged Battles</h1><p>Book your slot, get matched, and take on another Platinum creator.</p></div>
+          <button type="button" className="secondary-button" onClick={() => loadAll()} disabled={busy}><RefreshCw size={16} /> Refresh</button>
+        </section>
 
-      <section className="panel battle-matches-panel">
+        <section className="battle-arena-overview" aria-label="Battle overview">
+          <div><span><Swords size={15}/> CONFIRMED BATTLES</span><strong>{upcomingMatches.length}</strong><small>Upcoming 1v1 matchups</small></div>
+          <div><span><Users size={15}/> OPEN BOOKINGS</span><strong>{openSlots}</strong><small>Waiting to be paired</small></div>
+          <div className="battle-arena-book-cta">
+            <span><CalendarCheck2 size={15}/> {canPair ? "MANAGER ARENA" : "YOUR NEXT CHALLENGE"}</span>
+            <strong>{canPair ? "Build a matchup" : "Ready for a 1v1?"}</strong>
+            <button type="button" onClick={() => (canPair ? pairingRef : calendarRef).current?.scrollIntoView({behavior:"smooth",block:"start"})}>
+              {canPair ? "Pair creators" : "Choose your battle date"} <ChevronRight size={16}/>
+            </button>
+          </div>
+        </section>
+
+      <section className="panel battle-matches-panel battle-refresh-upcoming">
         <div className="battle-section-heading"><div><p className="eyebrow">Battle arena</p><h3>Upcoming 1v1 battles</h3><p className="panel-sub">The next matchup takes centre stage. More confirmed battles sit underneath.</p></div><div className="battle-live-pill"><span></span>{upcomingMatches.length} upcoming</div></div>
-        {upcomingMatches.length === 0 && <div className="empty-state">No upcoming arranged battles paired yet.</div>}
+        {upcomingMatches.length === 0 && <div className="battle-arena-empty"><Swords size={23}/><div><strong>No confirmed matchups yet</strong><p>Creators can book availability below. Once managers pair them, upcoming battles appear here.</p></div></div>}
         {banner && (
           <>
             <MatchCard match={banner} entries={banner.battle_match_entries} banner isAdmin={isAdmin} onUnpair={unpairMatch} photos={photos} records={records} />
@@ -673,6 +689,8 @@ export default function ArrangedBattles({ profile, records, onBattlesChanged }: 
         )}
       </section>
 
+      <section className="battle-arena-calendar-section" ref={calendarRef}>
+        <div className="battle-arena-calendar-intro"><div><p className="eyebrow">BATTLE BOOKINGS</p><h2>Choose a date</h2><p>Tap a day to see booked slots${canPair ? " and manage upcoming matchups" : " or add your availability"}.</p></div></div>
       <div className="month-nav">
         <button type="button" className="icon-button" onClick={() => { if (viewMonth === 0) { setViewMonth(11); setViewYear((y) => y - 1); } else setViewMonth((m) => m - 1); }}><ChevronLeft /></button>
         <div className="month-label">{MONTH_NAMES[viewMonth]} {viewYear}</div>
@@ -700,9 +718,10 @@ export default function ArrangedBattles({ profile, records, onBattlesChanged }: 
           );
         })}
       </div>
+      </section>
 
       {!isAdmin && (
-        <section className="panel">
+        <section className="panel battle-refresh-availability">
           <h3>My availability</h3>
           <p className="panel-sub">Slots you&apos;ve booked this month. Remove anything you no longer need.</p>
           {myBookings.length === 0 && <div className="empty-state">No availability booked for {MONTH_NAMES[viewMonth]} yet — tap a day on the calendar to add a slot.</div>}
@@ -731,7 +750,7 @@ export default function ArrangedBattles({ profile, records, onBattlesChanged }: 
       )}
 
       {canPair && (
-        <section className="panel">
+        <section className="panel battle-refresh-manager" ref={pairingRef}>
           <h3>Pair a 1v1 battle</h3>
           <p className="panel-sub">Choose one creator for the left side and one for the right side, then approve the 1v1 matchup.</p>
           {unpairedByType.map(({ type, items }) => {
@@ -767,6 +786,8 @@ export default function ArrangedBattles({ profile, records, onBattlesChanged }: 
           })}
         </section>
       )}
+
+      </div>
 
       {dayModal !== null && (
         <div className="overlay show" onClick={(e) => { if (e.target === e.currentTarget) setDayModal(null); }}>
