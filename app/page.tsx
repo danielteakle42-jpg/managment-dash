@@ -334,16 +334,14 @@ function Login({
   onAccessLogin,busy,error,
 }: {onAccessLogin:(credential:string,password:string,staff:boolean)=>void;busy:boolean;error:string;}) {
   const [credential,setCredential]=useState("");
-  const [password,setPassword]=useState("");
   const [staff,setStaff]=useState(false);
-  const submit=(event:FormEvent)=>{event.preventDefault();onAccessLogin(credential.trim(),password,staff);};
+  const submit=(event:FormEvent)=>{event.preventDefault();onAccessLogin(credential.trim(),"",staff);};
   return <main className="login-page"><div className="ambient ambient-one"/><div className="ambient ambient-two"/>
     <section className="login-art" aria-label="Platinum Pulse Network"><div className="login-art-copy"><span className="eyebrow"><Zap size={14}/> Creator performance hub</span><h1>Own your hours.<br/><span>Build your pulse.</span></h1><p>One focused place for your LIVE progress, rankings, incentives and active TikTok campaigns.</p><div className="trust-row"><span><ShieldCheck size={16}/> Private creator access</span><span><Sparkles size={16}/> Live performance insights</span></div></div></section>
-    <section className="login-panel"><form className="login-card" onSubmit={submit}><img src="/platinum-logo.jpg" alt="Platinum Pulse Network" className="login-logo"/><div className="login-heading"><p className="eyebrow">Welcome back</p><h2>Login</h2><p>{staff ? "Enter your staff access code." : "Enter your TikTok username and creator password."}</p></div>
+    <section className="login-panel"><form className="login-card" onSubmit={submit}><img src="/platinum-logo.jpg" alt="Platinum Pulse Network" className="login-logo"/><div className="login-heading"><p className="eyebrow">Welcome back</p><h2>Login</h2><p>{staff ? "Enter your staff access code." : "Enter your TikTok username to access your creator dashboard."}</p></div>
       <label>{staff ? "Staff access code" : "TikTok username"}<div className="input-wrap"><CircleUserRound size={18}/><input type={staff ? "password" : "text"} value={credential} onChange={e=>setCredential(e.target.value)} autoComplete="off" placeholder={staff ? "Access code" : "@username"} required/></div></label>
-      {!staff && <label>Creator password<div className="input-wrap"><input type="password" value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password" required/></div></label>}
       {error&&<p className="form-error">{error}</p>}<button className="primary-button" disabled={busy}>{busy?'Signing in…':'Access dashboard'}<ChevronRight size={18}/></button>
-      <button type="button" className="secondary-button" disabled={busy} onClick={()=>{setStaff(!staff);setCredential("");setPassword("");}}>{staff ? "Creator login" : "Admin / manager login"}</button>
+      <button type="button" className="secondary-button" disabled={busy} onClick={()=>{setStaff(!staff);setCredential("");}}>{staff ? "Creator login" : "Admin / manager login"}</button>
     </form></section></main>;
 }
 
@@ -1111,7 +1109,7 @@ export default function Home() {
       if (!staff) {
         const response = await fetch("/api/creator-login", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ username: value, password }),
+          body: JSON.stringify({ username: value }),
         });
         const result = await response.json();
         if (!response.ok || !result.username) throw new Error(result.error || "Creator login failed.");
