@@ -621,21 +621,41 @@ function Incentives({ record, embedded = false }: { record: CreatorMetric; embed
 
 function Campaigns() {
   return (
-    <>
-      <section className="page-heading"><div><p className="eyebrow">TikTok LIVE opportunities</p><h1>Campaign centre</h1><p>Find active TikTok campaigns, check eligibility and join the opportunities that fit your content.</p></div></section>
+    <div className="platinum-campaign-centre">
+      <section className="platinum-campaign-header">
+        <div>
+          <span className="eyebrow">PLATINUM LIVE OPPORTUNITIES</span>
+          <h1>Campaign Centre</h1>
+          <p>Find the latest opportunities, grab your agency posters and get ready for your next LIVE challenge.</p>
+        </div>
+        <a href={CAMPAIGN_URL} className="platinum-campaign-primary" target="_blank" rel="noopener noreferrer">
+          <ExternalLink size={17}/> Open TikTok Campaign Centre
+        </a>
+      </section>
+
+      <section className="platinum-campaign-spotlight">
+        <span className="platinum-campaign-spotlight-icon"><Megaphone size={23}/></span>
+        <div className="platinum-campaign-spotlight-copy">
+          <span className="eyebrow">OFFICIAL TIKTOK CAMPAIGNS</span>
+          <h2>See what's available for your account.</h2>
+          <p>TikTok confirms which challenges you can join, their requirements, rewards and deadlines. Check there before starting a campaign.</p>
+        </div>
+        <a href={CAMPAIGN_URL} target="_blank" rel="noopener noreferrer">
+          Explore campaigns <ExternalLink size={16}/>
+        </a>
+      </section>
+
       <CreatorCampaignBanners />
-      <section className="campaign-hero panel">
-        <div className="campaign-copy"><span className="campaign-badge"><Megaphone /> Official TikTok destination</span><h2>Your next opportunity could already be live.</h2><p>The TikTok Campaign Centre opens securely in a new tab, where you can view current activities and any account-specific requirements.</p><a href={CAMPAIGN_URL} target="_blank" rel="noreferrer">Open TikTok Campaign Centre <ExternalLink /></a></div>
-        <div className="campaign-visual"><div className="phone-card"><span className="phone-glow" /><Megaphone /><small>CAMPAIGN CENTRE</small><strong>Discover.<br />Join.<br />Grow.</strong><i><Gem /> LIVE rewards</i></div></div>
+
+      <section className="platinum-campaign-howto" aria-label="Campaign quick steps">
+        <div><span>01</span><strong>Discover</strong><p>Find a campaign that suits your LIVE content.</p></div>
+        <div><span>02</span><strong>Join</strong><p>Check eligibility and sign up directly on TikTok.</p></div>
+        <div><span>03</span><strong>Get LIVE</strong><p>Follow the rules, use agency artwork and compete.</p></div>
       </section>
-      <section className="campaign-steps">
-        <article><span>01</span><div><h3>Open the centre</h3><p>Use the official link above while signed into the correct TikTok account.</p></div></article>
-        <article><span>02</span><div><h3>Check the requirements</h3><p>Read the dates, LIVE goals and eligibility details before joining.</p></div></article>
-        <article><span>03</span><div><h3>Track your progress</h3><p>Return here to keep your agency performance goals visible.</p></div></article>
-      </section>
-    </>
+    </div>
   );
 }
+
 
 function Sponsors() {
  const partners=[

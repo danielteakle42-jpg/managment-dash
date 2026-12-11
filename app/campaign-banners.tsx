@@ -60,31 +60,50 @@ async function saveBanner(b:Banner,setStatus:(value:string)=>void){
 
 export function CreatorCampaignBanners(){
   const [items,setItems]=useState<Banner[]>([]);
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState("");
   const [saving,setSaving]=useState<number|null>(null);
   const [status,setStatus]=useState<Record<number,string>>({});
-  useEffect(()=>{fetch('/api/campaign-banners').then(r=>r.json()).then(x=>setItems(x.banners||[])).catch(()=>{})},[]);
+  useEffect(()=>{
+    let mounted=true;
+    fetch("/api/campaign-banners",{cache:"no-store"})
+      .then(async response=>{if(!response.ok)throw new Error("Campaign artwork could not be loaded.");return response.json();})
+      .then(data=>{if(mounted)setItems(Array.isArray(data.banners)?data.banners:[]);})
+      .catch(()=>{if(mounted)setError("Campaign artwork is temporarily unavailable. You can still open TikTok Campaign Centre.");})
+      .finally(()=>{if(mounted)setLoading(false);});
+    return ()=>{mounted=false;};
+  },[]);
   const runSave=async(b:Banner)=>{
     setSaving(b.id);
     await saveBanner(b,(value)=>setStatus(prev=>({...prev,[b.id]:value})));
     setSaving(null);
   };
-  return <details className="panel dashboard-dropdown campaign-banner-panel">
-    <summary className="dashboard-dropdown-summary"><div className="dropdown-summary-copy"><span className="dropdown-summary-icon"><Megaphone size={18}/></span><div><p className="eyebrow">Campaigns</p><h2>Campaign centre & banners</h2><p>Campaign artwork and TikTok opportunities together in one place.</p></div></div><span className="dropdown-chevron" aria-hidden="true"/></summary>
-    <div className="dashboard-dropdown-content campaign-banner-list">
-      <div className="campaign-centre-inline">
-        <div><span className="eyebrow">TikTok LIVE</span><h3>Open Campaign Centre</h3><p>Check active campaigns, eligibility and requirements without leaving your creator workflow.</p></div>
-        <a className="primary-button campaign-centre-button" href={CAMPAIGN_URL} target="_blank" rel="noreferrer">Open campaigns <ExternalLink size={16}/></a>
-      </div>
-      {items.length?items.map(b=><article key={b.id} className="campaign-banner-card">
-        <h3>{b.title}</h3>
-        <img src={b.image_url} alt={b.title}/>
-        <div className="campaign-banner-save-row">
-          <button className="primary-button campaign-save-button" type="button" disabled={saving===b.id} onClick={()=>void runSave(b)}>{saving===b.id?<><Download size={16}/> Preparing…</>:<><Share2 size={16}/> Save banner</>}</button>
-          <small>{status[b.id]||"On mobile, tap Save banner then choose Save Image / Save to Photos."}</small>
-        </div>
-      </article>):<div className="campaign-empty-inline">No management banner is live right now. You can still open TikTok Campaign Centre above.</div>}
+  return <section className="platinum-campaign-gallery" aria-label="Agency campaign artwork">
+    <div className="platinum-campaign-gallery-heading">
+      <div><span className="eyebrow">FROM PLATINUM MANAGEMENT</span><h2>Campaign posters & banners</h2><p>Artwork shared by your agency. Save it to your phone or use it in your LIVE.</p></div>
+      {!loading && !error && <span className="platinum-campaign-count">{items.length} {items.length===1?"poster":"posters"} available</span>}
     </div>
-  </details>
+    {loading ? <div className="platinum-campaign-empty">Loading agency campaign posters…</div> :
+    error ? <div className="platinum-campaign-empty">{error}</div> :
+    !items.length ? <div className="platinum-campaign-empty">
+      <Megaphone size={30}/><h3>No campaign posters yet</h3><p>Agency managers can upload posters in Admin. In the meantime, check the official TikTok Campaign Centre for current opportunities.</p>
+      <a href={CAMPAIGN_URL} target="_blank" rel="noopener noreferrer">Explore TikTok campaigns <ExternalLink size={15}/></a>
+    </div> : <div className="platinum-campaign-grid">
+      {items.map(b=><article className="platinum-campaign-poster" key={b.id}>
+        <div className="platinum-campaign-art"><img src={b.image_url} alt={b.title} loading="lazy"/></div>
+        <div className="platinum-campaign-poster-body">
+          <span className="platinum-campaign-poster-tag"><Megaphone size={13}/> AGENCY CAMPAIGN ARTWORK</span>
+          <h3>{b.title}</h3>
+          <p>Confirm eligibility, campaign dates and rewards inside TikTok before joining.</p>
+          <div className="platinum-campaign-poster-actions">
+            <button type="button" disabled={saving===b.id} onClick={()=>void runSave(b)}><Download size={16}/>{saving===b.id?"Preparing…":"Save poster"}</button>
+            <a href={CAMPAIGN_URL} target="_blank" rel="noopener noreferrer">Campaign info <ExternalLink size={15}/></a>
+          </div>
+          {status[b.id] && <small className="platinum-campaign-save-status" role="status">{status[b.id]}</small>}
+        </div>
+      </article>)}
+    </div>}
+  </section>;
 }
 
-export function AdminCampaignBanners(){const input=useRef<HTMLInputElement>(null);const [items,setItems]=useState<Banner[]>([]);const [title,setTitle]=useState('');const [msg,setMsg]=useState('');const load=()=>fetch('/api/campaign-banners').then(r=>r.json()).then(x=>setItems(x.banners||[]));useEffect(()=>{load()},[]);const upload=async()=>{const file=input.current?.files?.[0];if(!file)return setMsg('Choose a banner image first.');const fd=new FormData();fd.append('file',file);fd.append('title',title||file.name.replace(/\.[^.]+$/,''));const r=await fetch('/api/campaign-banners',{method:'POST',headers:await authHeaders(),body:fd});const x=await r.json();setMsg(x.error||'Campaign banner uploaded.');if(r.ok){setTitle('');if(input.current)input.current.value='';load()}};const remove=async(id:number)=>{if(!confirm('Remove this campaign banner?'))return;const headers=await authHeaders();headers.set('Content-Type','application/json');await fetch('/api/campaign-banners',{method:'DELETE',headers,body:JSON.stringify({id})});load()};return <section className="panel campaign-admin-panel"><div className="quick-chat-head"><Megaphone/><div><h2>Creator campaign banners</h2><p>Upload banners here and they appear inside the creators’ combined Campaign Centre card.</p></div></div><div className="campaign-upload-row"><input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Campaign title"/><input ref={input} type="file" accept="image/png,image/jpeg,image/webp"/><button className="primary-button" type="button" onClick={upload}><Upload size={16}/> Upload banner</button></div>{msg&&<div className="admin-message">{msg}</div>}<div className="campaign-admin-list">{items.map(b=><div key={b.id}><span><b>{b.title}</b><small>{new Date(b.created_at).toLocaleDateString('en-GB')}</small></span><button className="danger-button" onClick={()=>remove(b.id)}><Trash2 size={15}/> Remove</button></div>)}</div></section>}
+export function AdminCampaignBanners(){const input=useRef<HTMLInputElement>(null);const [items,setItems]=useState<Banner[]>([]);const [title,setTitle]=useState('');const [msg,setMsg]=useState('');const load=()=>fetch('/api/campaign-banners').then(r=>r.json()).then(x=>setItems(x.banners||[]));useEffect(()=>{load()},[]);const upload=async()=>{const file=input.current?.files?.[0];if(!file)return setMsg('Choose a banner image first.');const fd=new FormData();fd.append('file',file);fd.append('title',title||file.name.replace(/\.[^.]+$/,''));const r=await fetch('/api/campaign-banners',{method:'POST',headers:await authHeaders(),body:fd});const x=await r.json();setMsg(x.error||'Campaign banner uploaded.');if(r.ok){setTitle('');if(input.current)input.current.value='';load()}};const remove=async(id:number)=>{if(!confirm('Remove this campaign banner?'))return;const headers=await authHeaders();headers.set('Content-Type','application/json');await fetch('/api/campaign-banners',{method:'DELETE',headers,body:JSON.stringify({id})});load()};return <section className="panel campaign-admin-panel"><div className="quick-chat-head"><Megaphone/><div><h2>Creator campaign banners</h2><p>Upload posters here and they'll appear as campaign artwork cards on the creators’ Campaign Centre page.</p></div></div><div className="campaign-upload-row"><input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Campaign title"/><input ref={input} type="file" accept="image/png,image/jpeg,image/webp"/><button className="primary-button" type="button" onClick={upload}><Upload size={16}/> Upload banner</button></div>{msg&&<div className="admin-message">{msg}</div>}<div className="campaign-admin-list">{items.map(b=><div key={b.id}><span><b>{b.title}</b><small>{new Date(b.created_at).toLocaleDateString('en-GB')}</small></span><button className="danger-button" onClick={()=>remove(b.id)}><Trash2 size={15}/> Remove</button></div>)}</div></section>}
