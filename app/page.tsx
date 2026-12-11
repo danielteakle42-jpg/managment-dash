@@ -473,98 +473,68 @@ function Dashboard({ profile, record, dailyRecords, availableMonths, selectedMon
 function Leaderboard({ records, currentUsername, availableMonths, selectedMonth, setSelectedMonth }: { records: CreatorMetric[]; currentUsername: string; availableMonths: string[]; selectedMonth: string; setSelectedMonth: (month: string) => void }) {
   const [sort, setSort] = useState<SortMetric>("diamonds");
   const [query, setQuery] = useState("");
-  const ranked = useMemo(() => [...records].sort((a, b) => b[sort] - a[sort]), [records, sort]);
-  const sorted = useMemo(() => ranked.filter((item) => item.username.toLowerCase().includes(query.toLowerCase())), [ranked, query]);
-  const metricLabel = sort === "live_minutes" ? "LIVE time" : sort === "valid_live_days" ? "Valid days" : "Diamonds";
-  const metricValue = (record: CreatorMetric) => record[sort];
-  const displayMetric = (record: CreatorMetric) => sort === "live_minutes" ? record.live_duration : sort === "valid_live_days" ? `${record.valid_live_days} days` : record.diamonds.toLocaleString();
-  const gapText = (gap: number) => sort === "live_minutes" ? `${Math.max(1, Math.ceil(gap / 60))}h to overtake` : sort === "valid_live_days" ? `${gap.toLocaleString()} day${gap === 1 ? "" : "s"} to overtake` : `${gap.toLocaleString()} 💎 to overtake`;
-  const currentIndex = ranked.findIndex((record) => record.username === currentUsername);
-  const currentRecord = currentIndex >= 0 ? ranked[currentIndex] : undefined;
-  const nextRecord = currentIndex > 0 ? ranked[currentIndex - 1] : undefined;
-  const topTenRecord = currentIndex >= 10 ? ranked[9] : undefined;
-  const monthName = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(new Date(`${selectedMonth}-01T12:00:00`));
-  const [year, month] = selectedMonth.split("-").map(Number);
-  const monthEnd = new Date(year, month, 0);
+  const ranked = useMemo(() => [...records].sort((a,b) => b[sort] - a[sort] || a.username.localeCompare(b.username)), [records,sort]);
+  const matching = ranked.map((record,index)=>({record,index})).filter(({record}) => cleanUsername(record.username).includes(cleanUsername(query)));
+  const myIndex = ranked.findIndex(record => cleanUsername(record.username) === cleanUsername(currentUsername));
+  const me = myIndex < 0 ? undefined : ranked[myIndex];
+  const label = sort === "diamonds" ? "Diamonds" : sort === "live_minutes" ? "LIVE hours" : "Valid days";
+  const score = (record: CreatorMetric) => sort === "diamonds" ? record.diamonds.toLocaleString() : sort === "live_minutes" ? record.live_duration : `${record.valid_live_days} days`;
+  const gapText = (value: number) => sort === "diamonds" ? `${Math.ceil(value).toLocaleString()} diamonds` : sort === "live_minutes" ? `${(value/60).toFixed(1)} hours` : `${Math.ceil(value)} valid days`;
+  const toPass = (index: number) => index > 0 ? Math.max(1,ranked[index-1][sort]-ranked[index][sort]+1) : 0;
+  const monthName = new Intl.DateTimeFormat("en-GB",{month:"long",year:"numeric"}).format(new Date(`${selectedMonth}-01T12:00:00`));
+  const [year,month] = selectedMonth.split("-").map(Number);
   const now = new Date();
-  const isCurrentMonth = now.getFullYear() === year && now.getMonth() + 1 === month;
-  const daysRemaining = isCurrentMonth ? Math.max(0, monthEnd.getDate() - now.getDate()) : 0;
-  const podiumRecords = [ranked[1], ranked[0], ranked[2]].filter(Boolean) as CreatorMetric[];
-  return (
-    <>
-      <section className="page-heading leaderboard-heading">
-        <div><p className="eyebrow">Monthly creator league</p><h1>Fight for the top spot.</h1><p>{monthName}{isCurrentMonth ? ` · ${daysRemaining} days remaining` : ""} · Every LIVE can move the table.</p></div>
-        <label className="month-picker">
-          <span>Month</span>
-          <select value={selectedMonth} onChange={(event) => setSelectedMonth(event.target.value)}>
-            {availableMonths.map((value) => (
-              <option key={value} value={value}>{new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" }).format(new Date(`${value}-01T12:00:00`))}</option>
-            ))}
-          </select>
-        </label>
-      </section>
-
-      {currentRecord && (
-        <section className="your-rank-card">
-          <div className="your-rank-avatar"><Avatar record={currentRecord} /></div>
-          <div className="your-rank-copy"><span className="eyebrow">Your position</span><strong>#{currentIndex + 1} <small>@{currentRecord.username}</small></strong><p>{displayMetric(currentRecord)} {metricLabel.toLowerCase()}</p></div>
-          <div className="rank-targets">
-            {nextRecord ? <span><b>↑ {gapText(Math.max(0, metricValue(nextRecord) - metricValue(currentRecord) + 1))}</b><small>Reach #{currentIndex}</small></span> : <span className="leader-status"><b>👑 You’re leading</b><small>Defend the top spot</small></span>}
-            {topTenRecord && <span><b>Top 10: {gapText(Math.max(0, metricValue(topTenRecord) - metricValue(currentRecord) + 1)).replace(" to overtake", "")}</b><small>Break into the top ten</small></span>}
-          </div>
-        </section>
-      )}
-
-      <section className="leader-controls">
-        <div className="segmented">
-          <button className={sort === "diamonds" ? "active" : ""} onClick={() => setSort("diamonds")}><Gem /> Diamonds</button>
-          <button className={sort === "live_minutes" ? "active" : ""} onClick={() => setSort("live_minutes")}><BarChart3 /> LIVE hours</button>
-          <button className={sort === "valid_live_days" ? "active" : ""} onClick={() => setSort("valid_live_days")}><CalendarCheck2 /> Valid days</button>
-        </div>
-        <div className="search-box"><Search /><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search creators" /></div>
-      </section>
-
-      {!query && <section className="podium competitive-podium">
-        {podiumRecords.map((record) => {
-          const actualIndex = ranked.indexOf(record);
-          const place = actualIndex + 1;
-          const ahead = actualIndex > 0 ? ranked[actualIndex - 1] : undefined;
-          const gap = ahead ? Math.max(0, metricValue(ahead) - metricValue(record) + 1) : 0;
-          return (
-            <article key={record.username} className={`podium-card place-${place} ${place === 1 ? "champion" : ""}`}>
-              {place === 1 && <span className="leader-crown">♛</span>}
-              <span className="rank-badge">#{place}</span>
-              <div className="creator-avatar"><Avatar record={record} /></div>
-              <span className="podium-title">{place === 1 ? "CURRENT LEADER" : place === 2 ? "CHASING #1" : "TOP 3"}</span>
-              <strong>@{record.username}</strong><small>{agencyLabel(record.group_name, "Creator")} · {tierLabel(record)}</small><b>{displayMetric(record)}</b><em>{metricLabel}</em>
-              {ahead ? <span className="overtake-gap">↑ {gapText(gap)}</span> : <span className="overtake-gap leader-gap">Defend the crown</span>}
-            </article>
-          );
-        })}
-      </section>}
-
-      <section className="panel table-panel competitive-table">
-        <div className="table-kicker"><span>Full rankings</span><small>{ranked.length} creators competing</small></div>
-        <div className="leader-table">
-          <div className="table-head"><span>Rank</span><span>Creator</span><span>LIVE hours</span><span>Diamonds</span><span>Valid days</span></div>
-          {sorted.map((record) => {
-            const index = ranked.indexOf(record);
-            const ahead = index > 0 ? ranked[index - 1] : undefined;
-            const gap = ahead ? Math.max(0, metricValue(ahead) - metricValue(record) + 1) : 0;
-            return (
-              <div className={`table-row ${record.username === currentUsername ? "is-you" : ""} ${index < 3 ? "top-three-row" : ""}`} key={record.username}>
-                <span className="rank-number">#{index + 1}</span>
-                <span className="creator-cell"><i><Avatar record={record} /></i><span><b>@{record.username}</b><small>{record.username === currentUsername ? `You · ${tierLabel(record)}` : `${agencyLabel(record.group_name, "Creator")} · ${tierLabel(record)}`}{ahead ? ` · ${gapText(gap)}` : " · Current leader"}</small></span></span>
-                <span><b>{record.live_duration}</b><small>LIVE time</small></span>
-                <span><b>{record.diamonds.toLocaleString()}</b><small>Diamonds</small></span>
-                <span><b>{record.valid_live_days}</b><small>Valid days</small></span>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-    </>
-  );
+  const isCurrentMonth = year === now.getFullYear() && month === now.getMonth()+1;
+  const daysLeft = isCurrentMonth ? Math.max(0,new Date(year,month,0).getDate()-now.getDate()) : null;
+  return <>
+    <section className="page-heading platinum-league-heading">
+      <div><p className="eyebrow">PLATINUM CREATOR LEAGUE</p><h1>The leaderboard</h1><p>Every LIVE counts. Climb the rankings and challenge the top three.</p></div>
+      <label className="month-picker"><span>Month</span><select value={selectedMonth} onChange={event=>setSelectedMonth(event.target.value)}>
+        {availableMonths.map(value=><option value={value} key={value}>{new Intl.DateTimeFormat("en-GB",{month:"long",year:"numeric"}).format(new Date(`${value}-01T12:00:00`))}</option>)}
+      </select></label>
+    </section>
+    <section className="platinum-league-overview">
+      <div><span><Trophy size={15}/> COMPETITION</span><strong>{monthName}</strong><small>{daysLeft === null ? "Final standings" : `${daysLeft} days left to climb`}</small></div>
+      <div><span><Users size={15}/> CREATORS</span><strong>{ranked.length}</strong><small>Competing</small></div>
+      <div><span><Gem size={15}/> LEADING SCORE</span><strong>{ranked[0] ? score(ranked[0]) : "—"}</strong><small>{label}</small></div>
+    </section>
+    <section className="platinum-league-controls">
+      <div className="platinum-league-metrics" aria-label="Rank creators by">
+        <button type="button" aria-pressed={sort==="diamonds"} className={sort==="diamonds"?"active":""} onClick={()=>setSort("diamonds")}><Gem size={17}/> <span>Diamonds</span></button>
+        <button type="button" aria-pressed={sort==="live_minutes"} className={sort==="live_minutes"?"active":""} onClick={()=>setSort("live_minutes")}><BarChart3 size={17}/> <span>LIVE hours</span></button>
+        <button type="button" aria-pressed={sort==="valid_live_days"} className={sort==="valid_live_days"?"active":""} onClick={()=>setSort("valid_live_days")}><CalendarCheck2 size={17}/> <span>Valid days</span></button>
+      </div>
+      <label className="platinum-league-search"><Search size={17}/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Search creators" aria-label="Search creators"/></label>
+    </section>
+    {me && <section className="platinum-league-your-rank">
+      <div className="platinum-league-my-place">#{myIndex+1}</div>
+      <div className="platinum-league-my-details"><small>YOUR POSITION</small><strong>{score(me)} <span>{label}</span></strong><p>{myIndex===0 ? "You're leading! Keep your top spot." : `Only ${gapText(toPass(myIndex))} to overtake #${myIndex}.`}</p></div>
+      <Trophy size={23}/>
+    </section>}
+    {!query && ranked.length > 0 && <section className="platinum-league-top">
+      <div className="platinum-league-section-head"><div><p className="eyebrow">THE PODIUM</p><h2>Top three</h2></div><span>Who takes #1?</span></div>
+      <div className="platinum-league-podium">
+        {ranked.slice(0,3).map((record,index)=><article key={record.username} className={`platinum-league-podium-card platinum-league-place-${index+1}`}>
+          <span className="platinum-league-podium-label">{index===0?"#1 · LEADER":index===1?"#2 · CHALLENGER":"#3 · CONTENDER"}</span>
+          <div className="platinum-league-podium-avatar"><Avatar record={record}/></div>
+          <strong>@{record.username}</strong><b>{score(record)}</b><small>{label}</small>
+          <span className="platinum-league-podium-target">{index===0?"Defend the lead":`${gapText(toPass(index))} to move up`}</span>
+        </article>)}
+      </div>
+    </section>}
+    <section className="platinum-league-list">
+      <div className="platinum-league-section-head"><div><p className="eyebrow">FULL STANDINGS</p><h2>All rankings</h2></div><span>{matching.length} creators</span></div>
+      <div className="platinum-league-rows">{matching.map(({record,index})=><div key={record.username} className={`platinum-league-row ${index<3?"top-creator":""} ${cleanUsername(record.username)===cleanUsername(currentUsername)?"is-you":""}`}>
+        <span className="platinum-league-row-rank">#{index+1}</span>
+        <span className="platinum-league-row-avatar"><Avatar record={record}/></span>
+        <span className="platinum-league-row-name"><strong>@{record.username}</strong><small>{index===0?"Current leader":`${gapText(toPass(index))} to #${index}`}</small></span>
+        <span className="platinum-league-row-score"><strong>{score(record)}</strong><small>{label}</small></span>
+      </div>)}
+      {!matching.length && <p className="platinum-league-empty">No creators found. Try another username.</p>}
+      </div>
+    </section>
+    <p className="fine-print">Rankings use imported performance data for the selected month. Switch between diamonds, LIVE hours and valid days above.</p>
+  </>;
 }
 
 function Incentives({ record, embedded = false }: { record: CreatorMetric; embedded?: boolean }) {
