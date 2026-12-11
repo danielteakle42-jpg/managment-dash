@@ -597,44 +597,81 @@ function Leaderboard({ records, currentUsername, availableMonths, selectedMonth,
 }
 
 function Incentives({ record, embedded = false }: { record: CreatorMetric; embedded?: boolean }) {
- const [visibleTier, setVisibleTier] = useState(0);
- const changeTier = (direction: number) => setVisibleTier(index => Math.min(INCENTIVE_TIERS.length - 1, Math.max(0, index + direction)));
- const rank = tierFor(record);
- const next = INCENTIVE_TIERS.find(t => t.tier > rank);
- const target = next || INCENTIVE_TIERS[3];
- const goals = [
-   { name:"Diamonds", value:record.diamonds, target:target.diamonds, unit:"", icon:Gem },
-   { name:"Valid LIVE hours", value:record.live_minutes/60, target:target.hours, unit:"h", icon:BarChart3 },
-   { name:"Valid LIVE days", value:record.valid_live_days, target:target.days, unit:" days", icon:CalendarCheck2 },
- ];
- const percent = Math.min(100,Math.round(Math.min(...goals.map(g=>g.value/g.target))*100));
- return <>
-   {embedded ? <section className="incentive-ladder-head"><div><p className="eyebrow">Platinum Creator Rewards</p><h2>Your incentives and achievements</h2></div><p>Four tiers. Meet all three targets in the same month to unlock a tier.</p></section> : <section className="page-heading incentive-page-heading"><div><p className="eyebrow">Platinum Creator Rewards</p><h1>Your achievements</h1><p>Four tiers. Meet all three targets in the same month to unlock a tier.</p></div><span className="incentive-current-badge"><Trophy size={17}/>{rank ? INCENTIVE_TIERS[rank-1].name : "Working towards Rising Star"}</span></section>}
-   <section className="incentive-push-hero panel"><div className="incentive-push-copy">
-     <span className="incentive-live-label"><Award size={15}/> PLATINUM POINTS THIS MONTH</span>
-     <h2>{achievementPoints(record).toLocaleString()} points</h2>
-     <p>Points are automatically calculated from tiers you achieve. They are agency recognition points, not money or official TikTok bonus entitlement.</p>
-     <span className="incentive-live-label"><Zap size={14}/> NEXT MILESTONE</span>
-     <h2>{next ? target.name : "Millionaires Club complete!"}</h2>
-     <div className="incentive-overall-track"><i style={{width:`${percent}%`}}/></div><div className="incentive-overall-meta"><strong>{percent}% complete</strong><span>{next ? `Towards Tier ${target.tier}` : "All requirements met"}</span></div>
-   </div><div className="incentive-goal-stack">{goals.map(g=>{
-     const Icon=g.icon,pct=Math.min(100,Math.round(g.value/g.target*100)),left=Math.max(0,g.target-g.value);
-     return <article className="incentive-goal-row" key={g.name}><span className="incentive-goal-icon"><Icon size={18}/></span><div><span><b>{g.name}</b><strong>{g.value.toLocaleString(undefined,{maximumFractionDigits:1})} / {g.target.toLocaleString()}{g.unit}</strong></span><div className="incentive-mini-track"><i style={{width:`${pct}%`}}/></div><small>{pct>=100 ? "Complete ✓" : `${left.toLocaleString(undefined,{maximumFractionDigits:1})}${g.unit} remaining`}</small></div></article>;
-   })}</div></section>
-   <section className="incentive-ladder-head"><div><p className="eyebrow">Browse all tiers</p><h2>Every tier is available to view.</h2></div><p>Use the Previous and Next buttons to view Rising Star, Platinum Pro, Platinum Elite and Millionaires Club.</p></section>
-   <div className="tier-carousel-controls"><span>SHOWING TIER {visibleTier + 1} OF {INCENTIVE_TIERS.length}</span><div><button type="button" aria-label="Previous incentive tier" disabled={visibleTier === 0} onClick={() => changeTier(-1)}>← Previous</button><button type="button" aria-label="Next incentive tier" disabled={visibleTier === INCENTIVE_TIERS.length - 1} onClick={() => changeTier(1)}>Next →</button></div></div>
-   <section className="incentive-grid incentive-ladder tier-carousel tier-single" aria-label={`Platinum incentive tier ${visibleTier + 1} of 4`}>{INCENTIVE_TIERS.filter((_,index)=>index===visibleTier).map((tier)=>{ const index = visibleTier;
-     const unlocked=rank>=tier.tier,active=next?.tier===tier.tier;
-     const Icon=index===0?Zap:index===1?BarChart3:index===2?Trophy:Gem;
-     return <article key={tier.tier} className={`panel incentive-card incentive-tier-card ${unlocked?"unlocked":""} ${active?"active-tier":""}`}>
-       <div className="tier-card-top"><span className="incentive-icon"><Icon/></span><span className="tier-state">{unlocked?"COMPLETE":active?"NEXT UP":"LOCKED"}</span></div>
-       <p className="eyebrow">Tier {tier.tier}</p><h2>{tier.name}</h2>
-       <div className="tier-requirements"><span><Gem size={15}/><b>{(tier.diamonds/1000).toLocaleString()}K</b><small>Diamonds</small></span><span><BarChart3 size={15}/><b>{tier.hours}h</b><small>Valid hours</small></span><span><CalendarCheck2 size={15}/><b>{tier.days}</b><small>Valid days</small></span></div>
-       <div className="tier-card-footer"><span>+{tier.points.toLocaleString()} Platinum Points {unlocked?"earned":"to unlock"}</span><ChevronRight size={17}/></div>
-     </article>;
-   })}</section>
-   <p className="fine-print">Platinum Points are calculated from imported statistics for the selected month. TikTok Backstage incentive bonuses have their own separate eligibility rules.</p>
- </>;
+  const [visibleTier, setVisibleTier] = useState(0);
+  const currentRank = tierFor(record);
+  const tier = INCENTIVE_TIERS[visibleTier];
+  const unlocked = currentRank >= tier.tier;
+  const earnedPoints = achievementPoints(record);
+  const changeTier = (direction: number) => setVisibleTier(index => Math.min(INCENTIVE_TIERS.length - 1, Math.max(0, index + direction)));
+
+  const requirements = [
+    { name: "Diamonds", value: record.diamonds, goal: tier.diamonds, unit: "", icon: Gem },
+    { name: "Valid LIVE hours", value: record.live_minutes / 60, goal: tier.hours, unit: "h", icon: BarChart3 },
+    { name: "Valid LIVE days", value: record.valid_live_days, goal: tier.days, unit: " days", icon: CalendarCheck2 },
+  ];
+  const percent = Math.max(0, Math.min(100, Math.round(Math.min(...requirements.map(item => item.value / item.goal)) * 100)));
+  const stateLabel = unlocked ? "ACHIEVED" : tier.tier === currentRank + 1 ? "YOUR NEXT GOAL" : "FUTURE MILESTONE";
+
+  return (
+    <section className="platinum-tier-section" aria-label="Platinum incentive tiers">
+      <div className="platinum-tier-section-heading">
+        <div>
+          <p className="eyebrow">PLATINUM CREATOR REWARDS</p>
+          <h2>{embedded ? "Your incentives & achievements" : "Your tier achievements"}</h2>
+          <p>Browse each tier and see exactly what you need to unlock it.</p>
+        </div>
+        <div className="platinum-points-total"><Award size={18} /><div><small>PLATINUM POINTS EARNED</small><strong>{earnedPoints.toLocaleString()}</strong></div></div>
+      </div>
+
+      <article className="platinum-tier-main panel" key={tier.tier}>
+        <div className="platinum-tier-toolbar">
+          <div className="platinum-tier-current">
+            <span className="platinum-tier-number">TIER {tier.tier} OF {INCENTIVE_TIERS.length}</span>
+            <span className={`platinum-tier-status ${unlocked ? "complete" : ""}`}>{unlocked ? <ShieldCheck size={14} /> : <Zap size={14} />}{stateLabel}</span>
+          </div>
+          <div className="platinum-tier-controls">
+            <button type="button" disabled={visibleTier === 0} onClick={() => changeTier(-1)} aria-label="View previous tier">← Previous</button>
+            <button type="button" disabled={visibleTier === INCENTIVE_TIERS.length - 1} onClick={() => changeTier(1)} aria-label="View next tier">Next →</button>
+          </div>
+        </div>
+
+        <div className="platinum-tier-main-grid">
+          <div className="platinum-tier-summary">
+            <span className="platinum-tier-kicker"><Trophy size={16}/> YOUR TIER JOURNEY</span>
+            <h3>{tier.name}</h3>
+            <p>{unlocked ? "You've met all three requirements for this tier. Great work!" : "Meet all three targets during the selected month to unlock this achievement."}</p>
+            <div className="platinum-tier-big-progress">
+              <div><span>Progress to this tier</span><strong>{percent}%</strong></div>
+              <div className="platinum-tier-big-track"><i style={{width:`${percent}%`}} /></div>
+            </div>
+            <div className="platinum-tier-reward"><Gem size={18} /><span><strong>+{tier.points.toLocaleString()} Platinum Points</strong><small>{unlocked ? "Achievement unlocked" : "Awarded when all requirements are complete"}</small></span></div>
+          </div>
+          <div className="platinum-tier-requirements">
+            {requirements.map((item) => {
+              const Icon = item.icon;
+              const fraction = Math.min(100, Math.max(0, Math.round(item.value / item.goal * 100)));
+              const remaining = Math.max(0, item.goal - item.value);
+              const display = (n: number) => n.toLocaleString(undefined, {maximumFractionDigits: 1});
+              return (
+                <div className="platinum-tier-requirement" key={item.name}>
+                  <div className="platinum-tier-req-icon"><Icon size={19}/></div>
+                  <div className="platinum-tier-req-info">
+                    <div className="platinum-tier-req-title"><span>{item.name}</span><strong>{display(item.value)} / {display(item.goal)}{item.unit}</strong></div>
+                    <div className="platinum-tier-req-track"><i style={{width:`${fraction}%`}} /></div>
+                    <small>{fraction === 100 ? "Target achieved ✓" : `${display(remaining)}${item.unit} still to go`}</small>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <div className="platinum-tier-dots" role="group" aria-label="Choose incentive tier">
+          {INCENTIVE_TIERS.map((entry,index) => <button type="button" key={entry.tier} className={index === visibleTier ? "active" : ""} aria-label={`View tier ${entry.tier}: ${entry.name}`} aria-current={index===visibleTier ? "step" : undefined} onClick={() => setVisibleTier(index)} />)}
+        </div>
+      </article>
+      <p className="fine-print">Platinum Points are calculated from imported statistics for the selected month. Official TikTok Backstage bonuses have separate eligibility requirements.</p>
+    </section>
+  );
 }
 
 function Campaigns() {

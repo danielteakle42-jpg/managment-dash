@@ -2135,3 +2135,64 @@ html,body{max-width:100%;overflow-x:hidden}
 .tier-carousel-controls button:disabled { opacity:.38; cursor:not-allowed; }
 .tier-carousel-controls button:disabled:hover { background:rgba(15,59,91,.6); }
 @media (max-width:760px) { .incentive-grid.incentive-ladder.tier-carousel.tier-single>.incentive-tier-card { width:100%; min-width:0; } }
+
+
+/* Platinum Creator Rewards — unified, single-card tier navigator */
+.platinum-tier-section { margin: 30px 0 22px; }
+.platinum-tier-section-heading { display:flex; justify-content:space-between; align-items:center; gap:22px; margin-bottom:18px; }
+.platinum-tier-section-heading h2 { margin:4px 0 6px; font-size:clamp(22px,2.4vw,31px); letter-spacing:-.035em; color:#eef9ff; }
+.platinum-tier-section-heading p:not(.eyebrow) { color:#9abbd0; font-size:13px; margin:0; }
+.platinum-points-total { display:flex; align-items:center; gap:13px; padding:13px 19px; border:1px solid rgba(95,190,250,.25); border-radius:15px; background:rgba(9,40,60,.65); color:#80d8ff; flex-shrink:0; }
+.platinum-points-total div { display:grid; gap:3px; }
+.platinum-points-total small { font-size:9px; letter-spacing:.12em; font-weight:800; color:#a0cbe0; }
+.platinum-points-total strong { color:#f5fbff; font-size:26px; line-height:1; }
+.platinum-tier-main.panel { padding:26px clamp(18px,3vw,38px) 20px !important; background:linear-gradient(130deg,rgba(10,51,72,.98),rgba(5,28,47,.98)) !important; border:1px solid rgba(91,183,239,.29) !important; box-shadow:0 23px 65px rgba(0,9,22,.28) !important; border-radius:23px !important; }
+.platinum-tier-toolbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; padding-bottom:21px; border-bottom:1px solid rgba(114,198,247,.15); }
+.platinum-tier-current { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+.platinum-tier-number { font-size:11px; font-weight:850; letter-spacing:.13em; color:#b1ddf3; }
+.platinum-tier-status { display:inline-flex; gap:6px; align-items:center; font-size:10px; font-weight:800; letter-spacing:.06em; border:1px solid rgba(72,181,251,.38); border-radius:999px; padding:7px 11px; background:rgba(31,115,169,.19); color:#8bd5ff; }
+.platinum-tier-status.complete { color:#9deed9; border-color:rgba(70,214,180,.42); background:rgba(29,138,108,.18); }
+.platinum-tier-controls { display:flex; gap:9px; }
+.platinum-tier-controls button { border:1px solid rgba(99,186,236,.40); border-radius:11px; background:rgba(22,83,122,.31); color:#eaf7ff; font-weight:800; font-size:12px; padding:11px 17px; min-height:42px; cursor:pointer; }
+.platinum-tier-controls button:hover:not(:disabled) { background:rgba(43,140,201,.39); border-color:#5fd0ff; }
+.platinum-tier-controls button:disabled { opacity:.36; cursor:not-allowed; }
+.platinum-tier-main-grid { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr); gap:clamp(25px,5vw,70px); padding:31px 0 25px; align-items:center; }
+.platinum-tier-summary { min-width:0; }
+.platinum-tier-kicker { display:inline-flex; align-items:center; gap:9px; font-size:10px; letter-spacing:.16em; font-weight:800; color:#9ddcff; }
+.platinum-tier-summary h3 { font-size:clamp(34px,4.6vw,59px); font-weight:800; letter-spacing:-.055em; margin:14px 0 13px; color:#f6fcff; line-height:1.1; }
+.platinum-tier-summary>p { margin:0; color:#a4c1d3; max-width:440px; font-size:13px; line-height:1.7; }
+.platinum-tier-big-progress { margin-top:29px; }
+.platinum-tier-big-progress>div:first-child { display:flex; justify-content:space-between; align-items:center; gap:12px; color:#a9cde3; font-size:12px; margin-bottom:10px; }
+.platinum-tier-big-progress strong { color:#e7f8ff; font-size:18px; }
+.platinum-tier-big-track,.platinum-tier-req-track { height:9px; background:rgba(120,199,235,.13); border-radius:99px; overflow:hidden; }
+.platinum-tier-big-track i,.platinum-tier-req-track i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#217de8,#60d8fa); }
+.platinum-tier-reward { display:flex; align-items:center; gap:12px; margin-top:23px; padding:15px 17px; border:1px solid rgba(95,186,234,.18); background:rgba(9,62,91,.35); border-radius:14px; color:#8bdbff; }
+.platinum-tier-reward span { display:grid; gap:3px; }
+.platinum-tier-reward strong { color:#f1fbff; font-size:15px; }
+.platinum-tier-reward small { font-size:11px; color:#a6c9dc; }
+.platinum-tier-requirements { display:grid; gap:12px; }
+.platinum-tier-requirement { display:flex; gap:14px; align-items:center; padding:16px 18px; border:1px solid rgba(107,185,231,.16); border-radius:15px; background:rgba(18,69,94,.30); min-width:0; }
+.platinum-tier-req-icon { display:grid; place-items:center; flex:0 0 48px; width:48px; height:48px; border-radius:13px; color:#91d9ff; border:1px solid rgba(77,165,224,.25); background:rgba(26,109,160,.16); }
+.platinum-tier-req-info { flex:1; min-width:0; }
+.platinum-tier-req-title { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:7px; margin-bottom:11px; }
+.platinum-tier-req-title span { font-size:12px; color:#c3d9e9; font-weight:700; }
+.platinum-tier-req-title strong { color:#f4fbff; font-size:14px; }
+.platinum-tier-req-track { height:7px; }
+.platinum-tier-req-info small { display:block; margin-top:7px; color:#8fbed8; font-size:11px; }
+.platinum-tier-dots { display:flex; justify-content:center; gap:9px; border-top:1px solid rgba(114,198,247,.13); padding-top:20px; }
+.platinum-tier-dots button { width:27px; height:8px; border-radius:99px; background:rgba(111,174,213,.28); border:0; padding:0; cursor:pointer; }
+.platinum-tier-dots button.active { width:42px; background:#64d3ff; }
+@media(max-width:900px) {
+ .platinum-tier-main-grid { grid-template-columns:1fr; gap:22px; }
+ .platinum-tier-section-heading { align-items:flex-start; }
+}
+@media(max-width:600px) {
+ .platinum-tier-section-heading { flex-direction:column; }
+ .platinum-points-total { width:100%; }
+ .platinum-tier-toolbar { align-items:stretch; }
+ .platinum-tier-controls { width:100%; }
+ .platinum-tier-controls button { flex:1; }
+ .platinum-tier-summary h3 { font-size:36px; }
+ .platinum-tier-requirement { padding:13px; }
+ .platinum-tier-req-icon { flex-basis:39px; width:39px; height:39px; }
+}
