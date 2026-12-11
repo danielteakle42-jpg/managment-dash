@@ -167,6 +167,13 @@ export default function Notifications({profile,onOpen}:{profile:Profile;onOpen:(
         <div className="platinum-push-heading"><Smartphone size={19}/><div><strong>Phone lock-screen alerts</strong><small>{pushEnabled?"System push enabled on this device":"Get alerts in your phone notification tray, even with the app closed"}</small></div></div>
         {isIOS&&!isInstalled&&<p className="platinum-push-hint">iPhone: Open this website in Safari, tap Share → Add to Home Screen, then open Creator Hub from the Home Screen. iOS 16.4 or later is required for phone push alerts.</p>}
         {typeof window!=="undefined"&&"Notification" in window&&Notification.permission==="denied"&&<p className="platinum-push-hint">Notifications are blocked in your phone settings. Allow notifications for Creator Hub, then try again.</p>}
+        {pushEnabled&&<details className="platinum-push-hint">
+          <summary>Show alerts on my lock screen</summary>
+          <p>{isIOS
+            ? "On iPhone, open Settings → Notifications → the installed dashboard app. Turn on Allow Notifications and select Lock Screen. If you use Focus, allow the app in that Focus."
+            : "On Android, open Settings → Notifications → Lock screen notifications and allow notifications. Check that notifications are also allowed for the dashboard or its browser. Menu names vary by phone."}</p>
+          <p>Keep each alert category you want switched on below.</p>
+        </details>}
         <div className="platinum-push-actions">
           <button type="button" disabled={pushBusy} onClick={()=>void(pushEnabled?disablePhone():enablePhone())}>
             {pushEnabled?<BellOff size={15}/>:<BellRing size={15}/>} {pushEnabled?"Turn off phone alerts":"Enable phone alerts"}
