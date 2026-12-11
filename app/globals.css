@@ -2457,3 +2457,61 @@ html,body{max-width:100%;overflow-x:hidden}
  .platinum-campaign-howto { grid-template-columns:1fr;gap:9px; }
  .platinum-campaign-howto>div { padding:14px; }
 }
+
+/* Platinum battle arena: compact calendar, high-priority matchups, responsive booking */
+.battle-refresh-layout {width:100%;}
+.battle-refresh-heading {align-items:center;margin-bottom:18px!important;}
+.battle-refresh-heading h1 {letter-spacing:-.04em;}
+.battle-arena-overview {display:grid;grid-template-columns:1fr 1fr 1.45fr;gap:12px;margin-bottom:18px;}
+.battle-arena-overview>div {min-width:0;display:flex;flex-direction:column;gap:8px;border:1px solid rgba(101,192,232,.24);border-radius:17px;padding:17px 20px;background:linear-gradient(130deg,rgba(16,67,89,.93),rgba(5,38,59,.96));}
+.battle-arena-overview>div>span {display:inline-flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.09em;color:#9edcf6;font-weight:850;}
+.battle-arena-overview>div>strong {font-size:clamp(24px,3vw,35px);letter-spacing:-.04em;color:#fff;line-height:1.2;}
+.battle-arena-overview>div>small {color:#aacbdd;font-size:11px;}
+.battle-arena-overview .battle-arena-book-cta {background:linear-gradient(110deg,rgba(21,104,140,.92),rgba(7,55,81,.95));}
+.battle-arena-book-cta strong {font-size:clamp(17px,2.2vw,23px)!important;}
+.battle-arena-book-cta button {display:inline-flex;align-items:center;justify-content:center;gap:8px;align-self:flex-start;border:1px solid rgba(159,236,255,.65);background:#65d8f5;color:#062c44;border-radius:10px;font-weight:850;min-height:38px;padding:9px 12px;cursor:pointer;font-size:11px;}
+.battle-arena-book-cta button:hover {filter:brightness(1.08);}
+.battle-refresh-upcoming {margin:0 0 24px!important;padding:20px 24px!important;border-radius:20px!important;background:linear-gradient(125deg,rgba(13,60,83,.92),rgba(4,37,57,.96))!important;border:1px solid rgba(97,183,224,.26)!important;}
+.battle-refresh-upcoming .battle-section-heading {margin-bottom:7px;}
+.battle-refresh-upcoming .panel-sub {color:#a6c5d6!important;}
+.battle-arena-empty {display:flex;align-items:center;justify-content:center;gap:13px;min-height:84px;margin-top:13px;padding:15px;border:1px dashed rgba(106,190,236,.26);border-radius:14px;background:rgba(5,38,60,.45);color:#8bdcff;}
+.battle-arena-empty strong {color:#e9f9ff;font-size:13px;}
+.battle-arena-empty p {margin:4px 0 0;color:#aac8dc;font-size:11px;line-height:1.5;}
+.battle-arena-calendar-section {scroll-margin-top:112px;margin:0 0 20px;}
+.battle-arena-calendar-intro {display:flex;justify-content:space-between;gap:14px;align-items:end;margin:0 0 13px;}
+.battle-arena-calendar-intro h2 {font-size:clamp(22px,2.5vw,30px);letter-spacing:-.04em;color:#eefbff;margin:4px 0 5px;}
+.battle-arena-calendar-intro p:not(.eyebrow) {font-size:12px;color:#b2d2e4;margin:0;line-height:1.55;}
+.battle-arena-calendar-section .month-nav {margin:0 0 10px!important;border-radius:14px!important;}
+.battle-arena-calendar-section .battle-calendar {padding:10px!important;gap:5px!important;border:1px solid rgba(100,185,224,.24)!important;border-radius:18px!important;background:rgba(5,35,54,.83)!important;}
+.battle-arena-calendar-section .battle-dow {font-size:10px!important;padding:7px 0!important;color:#9ed6ee!important;}
+.battle-arena-calendar-section .battle-day-cell {min-height:clamp(43px,5vw,66px)!important;border-radius:9px!important;padding:6px!important;background:rgba(9,45,65,.67)!important;border:1px solid rgba(92,162,207,.16)!important;transition:background .2s,border-color .2s;}
+.battle-arena-calendar-section .battle-day-cell:not(.empty):hover {background:rgba(27,105,145,.45)!important;border-color:#77d1f8!important;}
+.battle-arena-calendar-section .battle-day-cell.today {border-color:#74d7ff!important;box-shadow:0 0 0 1px rgba(103,215,255,.25) inset!important;}
+.battle-arena-calendar-section .battle-day-cell.empty {background:transparent!important;border-color:transparent!important;}
+.battle-arena-calendar-section .battle-day-num {font-size:12px!important;color:#e9f7ff!important;}
+.battle-arena-calendar-section .battle-day-badge {display:inline-block;font-size:9px!important;padding:3px 6px!important;margin-top:4px!important;white-space:normal;line-height:1.2;border-radius:7px!important;}
+.battle-refresh-availability,.battle-refresh-manager {scroll-margin-top:110px;border:1px solid rgba(85,190,234,.25)!important;border-radius:19px!important;background:linear-gradient(135deg,rgba(14,64,87,.88),rgba(5,32,53,.96))!important;margin:16px 0!important;}
+.battle-refresh-manager .battle-pair-row {border-radius:11px;}
+@media(max-width:850px) {
+ .battle-arena-overview {grid-template-columns:repeat(2,minmax(0,1fr));}
+ .battle-arena-overview .battle-arena-book-cta {grid-column:1/-1;}
+ .battle-arena-book-cta {display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;}
+ .battle-arena-book-cta>span {grid-column:1/-1;}
+ .battle-arena-book-cta button {align-self:center;}
+}
+@media(max-width:620px) {
+ .battle-refresh-heading {align-items:flex-start!important;gap:12px!important;}
+ .battle-refresh-heading .secondary-button {min-height:37px;padding:9px 12px;}
+ .battle-arena-overview {gap:8px;}
+ .battle-arena-overview>div {padding:14px;border-radius:14px;}
+ .battle-arena-overview>div>span {font-size:9px;}
+ .battle-arena-overview>div>strong {font-size:24px;}
+ .battle-arena-overview .battle-arena-book-cta {display:flex!important;gap:8px!important;}
+ .battle-arena-book-cta button {align-self:stretch;width:100%;}
+ .battle-refresh-upcoming {padding:16px!important;}
+ .battle-arena-calendar-section .battle-calendar {padding:5px!important;gap:3px!important;}
+ .battle-arena-calendar-section .battle-day-cell {min-height:45px!important;padding:4px!important;border-radius:7px!important;}
+ .battle-arena-calendar-section .battle-day-num {font-size:11px!important;}
+ .battle-arena-calendar-section .battle-day-badge {font-size:8px!important;letter-spacing:-.03em;padding:2px 3px!important;}
+ .battle-arena-empty {min-height:76px;padding:12px;}
+}
