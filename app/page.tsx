@@ -42,7 +42,7 @@ import {CreatorCampaignBanners, AdminCampaignBanners} from "./campaign-banners";
 const CAMPAIGN_URL =
   "https://www.tiktok.com/live/reflow/campaign-center?coverUrl=https%3A%2F%2Fp16-webcast-no.tiktokcdn-eu.com%2Fwebcast-no%2Fsub_d1ac9258960e10508e90a238856c248ffdc926aa624dad8ffc4acde2078d9979_1784292650354917~tplv-obj.png&enter_from_merge=live_take_page_campaign_center_new";
 
-type View = "dashboard" | "leaderboard" | "incentives" | "campaigns" | "arrangedBattles" | "sponsors" | "banHelp" | "admin" | "managerControl" | "managers";
+type View = "dashboard" | "leaderboard" | "campaigns" | "arrangedBattles" | "sponsors" | "banHelp" | "admin" | "managerControl" | "managers";
 type SortMetric = "diamonds" | "live_minutes" | "valid_live_days";
 
 
@@ -348,7 +348,6 @@ function Login({
 const navigation = [
   { id: "dashboard" as View, label: "My progress", icon: LayoutDashboard },
   { id: "leaderboard" as View, label: "Leaderboard", icon: Trophy },
-  { id: "incentives" as View, label: "Incentives", icon: Award },
   { id: "campaigns" as View, label: "Campaigns", icon: Megaphone },
   { id: "arrangedBattles" as View, label: "Arranged Battles", icon: Swords },
   { id: "sponsors" as View, label: "Sponsors & Discounts", icon: Gem },
@@ -450,14 +449,6 @@ function Dashboard({ profile, record, dailyRecords, availableMonths, selectedMon
     const date = `${effectiveMonth}-${String(index + 1).padStart(2, "0")}`;
     return { day: index + 1, data: dailyByDate.get(date) };
   });
-  const currentTier = tierFor(record);
-  const nextTier = INCENTIVE_TIERS.find(({ tier }) => tier > currentTier);
-  const target = nextTier || INCENTIVE_TIERS[INCENTIVE_TIERS.length - 1];
-  const goals = [
-    { label: "LIVE hours", value: record.live_minutes / 60, goal: target.hours, display: record.live_duration, color: "blue" },
-    { label: "Diamonds", value: record.diamonds, goal: target.diamonds, display: record.diamonds.toLocaleString(), color: "violet" },
-    { label: "Valid LIVE days", value: record.valid_live_days, goal: target.days, display: `${record.valid_live_days} days`, color: "cyan" },
-  ];
   return (
     <>
       <section className="page-heading">
@@ -472,30 +463,7 @@ function Dashboard({ profile, record, dailyRecords, availableMonths, selectedMon
       {upcomingBattle && (
         <UpcomingBattleCard battle={upcomingBattle} currentUsername={profile.username} records={records} onView={onViewBattles} />
       )}
-      <section className="dashboard-grid">
-        <article className="panel progress-panel">
-          <div className="panel-heading"><div><p className="eyebrow">{currentTier ? `Tier ${currentTier} achieved` : "Your next tier"}</p><h2>{nextTier ? `Progress towards ${nextTier.name}` : "Millionaires Club complete"}</h2></div><BarChart3 /></div>
-          <div className="progress-chart">
-            {goals.map((goal) => {
-              const width = Math.min(100, Math.round((goal.value / goal.goal) * 100));
-              return (
-                <div className="progress-row" key={goal.label}>
-                  <div><span>{goal.label}</span><strong>{goal.display}</strong></div>
-                  <div className="progress-track"><i className={goal.color} style={{ width: `${width}%` }} /></div>
-                  <small>{width}% of {nextTier ? `Tier ${nextTier.tier}` : "top tier"} requirement</small>
-                </div>
-              );
-            })}
-          </div>
-        </article>
-        <article className="panel focus-card">
-          <span className="focus-orb"><Zap /></span>
-          <p className="eyebrow">Next best move</p>
-          <h2>Turn consistency into momentum.</h2>
-          <p>Going LIVE for at least one focused hour is the simplest way to build valid days, audience trust and long-term growth.</p>
-          <div className="mini-metrics"><span><b>{record.matches || 0}</b> matches</span><span><b>{record.live_streams || 0}</b> streams</span></div>
-        </article>
-      </section>
+      <Incentives record={record} embedded />
       <details className="panel daily-panel dashboard-dropdown">
         <summary className="dashboard-dropdown-summary daily-dropdown-summary">
           <div className="dropdown-summary-copy">
@@ -628,7 +596,7 @@ function Leaderboard({ records, currentUsername, availableMonths, selectedMonth,
   );
 }
 
-function Incentives({ record }: { record: CreatorMetric }) {
+function Incentives({ record, embedded = false }: { record: CreatorMetric; embedded?: boolean }) {
  const tiersRef = useRef<HTMLDivElement>(null);
  const scrollTiers = (direction: number) => tiersRef.current?.scrollBy({ left: direction * Math.max(280, tiersRef.current.clientWidth * .8), behavior: "smooth" });
  const rank = tierFor(record);
@@ -641,7 +609,7 @@ function Incentives({ record }: { record: CreatorMetric }) {
  ];
  const percent = Math.min(100,Math.round(Math.min(...goals.map(g=>g.value/g.target))*100));
  return <>
-   <section className="page-heading incentive-page-heading"><div><p className="eyebrow">Platinum Creator Rewards</p><h1>Your achievements</h1><p>Four tiers. Meet all three targets in the same month to unlock a tier.</p></div><span className="incentive-current-badge"><Trophy size={17}/>{rank ? INCENTIVE_TIERS[rank-1].name : "Working towards Rising Star"}</span></section>
+   {embedded ? <section className="incentive-ladder-head"><div><p className="eyebrow">Platinum Creator Rewards</p><h2>Your incentives and achievements</h2></div><p>Four tiers. Meet all three targets in the same month to unlock a tier.</p></section> : <section className="page-heading incentive-page-heading"><div><p className="eyebrow">Platinum Creator Rewards</p><h1>Your achievements</h1><p>Four tiers. Meet all three targets in the same month to unlock a tier.</p></div><span className="incentive-current-badge"><Trophy size={17}/>{rank ? INCENTIVE_TIERS[rank-1].name : "Working towards Rising Star"}</span></section>}
    <section className="incentive-push-hero panel"><div className="incentive-push-copy">
      <span className="incentive-live-label"><Award size={15}/> PLATINUM POINTS THIS MONTH</span>
      <h2>{achievementPoints(record).toLocaleString()} points</h2>
@@ -1222,7 +1190,6 @@ export default function Home() {
       {current === "dashboard" && profile.role !== "creator" && !profile.tiktok_username && <section className="panel"><h2>Link your TikTok account</h2><p>The owner can link your TikTok username in Manager accounts to show your personal performance here.</p></section>}
       {current === "dashboard" && <Dashboard profile={dataProfile} record={currentRecord} dailyRecords={dailyRecords.filter((item) => cleanUsername(item.username) === cleanUsername(profile.tiktok_username || profile.username))} availableMonths={availableMonths} selectedMonth={effectiveMonth} setSelectedMonth={setSelectedMonth} upcomingBattle={upcomingBattle} records={records} onViewBattles={() => setCurrent("arrangedBattles")} />}
       {current === "leaderboard" && <Leaderboard records={monthlyRecords.filter(record => !record.leaderboard_hidden)} currentUsername={profile.username} availableMonths={availableMonths} selectedMonth={effectiveMonth} setSelectedMonth={setSelectedMonth} />}
-      {current === "incentives" && <Incentives record={currentRecord} />}
       {current === "campaigns" && <Campaigns />}
       {current === "sponsors" && <Sponsors />}
       {current === "banHelp" && <BanHelp />}
