@@ -690,7 +690,7 @@ export default function ArrangedBattles({ profile, records, onBattlesChanged }: 
       </section>
 
       <section className="battle-arena-calendar-section" ref={calendarRef}>
-        <div className="battle-arena-calendar-intro"><div><p className="eyebrow">BATTLE BOOKINGS</p><h2>Choose a date</h2><p>Tap a day to see booked slots${canPair ? " and manage upcoming matchups" : " or add your availability"}.</p></div></div>
+        <div className="battle-arena-calendar-intro"><div><p className="eyebrow">BATTLE BOOKINGS</p><h2>Choose a date</h2><p>Tap a day to see booked slots{canPair ? " and manage upcoming matchups" : " or add your availability"}.</p></div></div>
       <div className="month-nav">
         <button type="button" className="icon-button" onClick={() => { if (viewMonth === 0) { setViewMonth(11); setViewYear((y) => y - 1); } else setViewMonth((m) => m - 1); }}><ChevronLeft /></button>
         <div className="month-label">{MONTH_NAMES[viewMonth]} {viewYear}</div>
