@@ -1,0 +1,1 @@
+alter table public.campaign_banners add column if not exists artwork jsonb;

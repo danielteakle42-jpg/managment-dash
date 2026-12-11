@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useState} from "react";
 import {Download, ExternalLink, Megaphone, Share2, Trash2, Upload} from "lucide-react";
 import {supabase} from "./supabase";
 
@@ -13,7 +13,7 @@ async function authHeaders(): Promise<Headers>{
   return headers;
 }
 
-type Banner={id:number;title:string;image_url:string;created_at:string};
+type Banner={id:number;title:string;image_url:string;created_at:string;artwork?:Partial<Record<'vertical'|'horizontal',{url:string}>>};
 
 function safeFileName(title:string,contentType:string){
   const ext=contentType.includes("png")?"png":contentType.includes("webp")?"webp":"jpg";
@@ -96,7 +96,10 @@ export function CreatorCampaignBanners(){
           <h3>{b.title}</h3>
           <p>Confirm eligibility, campaign dates and rewards inside TikTok before joining.</p>
           <div className="platinum-campaign-poster-actions">
-            <button type="button" disabled={saving===b.id} onClick={()=>void runSave(b)}><Download size={16}/>{saving===b.id?"Preparing…":"Save poster"}</button>
+            {b.artwork ? (['vertical','horizontal'] as const).map(format=>{
+              const art=b.artwork?.[format];
+              return art && <button key={format} type="button" disabled={saving===b.id} onClick={()=>void runSave({...b,image_url:art.url,title:b.title+'-'+format})}><Download size={16}/>Save {format}</button>;
+            }) : <button type="button" disabled={saving===b.id} onClick={()=>void runSave(b)}><Download size={16}/>{saving===b.id?"Preparing…":"Save poster"}</button>}
             <a href={CAMPAIGN_URL} target="_blank" rel="noopener noreferrer">Campaign info <ExternalLink size={15}/></a>
           </div>
           {status[b.id] && <small className="platinum-campaign-save-status" role="status">{status[b.id]}</small>}
@@ -106,4 +109,45 @@ export function CreatorCampaignBanners(){
   </section>;
 }
 
-export function AdminCampaignBanners(){const input=useRef<HTMLInputElement>(null);const [items,setItems]=useState<Banner[]>([]);const [title,setTitle]=useState('');const [msg,setMsg]=useState('');const load=()=>fetch('/api/campaign-banners').then(r=>r.json()).then(x=>setItems(x.banners||[]));useEffect(()=>{load()},[]);const upload=async()=>{const file=input.current?.files?.[0];if(!file)return setMsg('Choose a banner image first.');const fd=new FormData();fd.append('file',file);fd.append('title',title||file.name.replace(/\.[^.]+$/,''));const r=await fetch('/api/campaign-banners',{method:'POST',headers:await authHeaders(),body:fd});const x=await r.json();setMsg(x.error||'Campaign banner uploaded.');if(r.ok){setTitle('');if(input.current)input.current.value='';load()}};const remove=async(id:number)=>{if(!confirm('Remove this campaign banner?'))return;const headers=await authHeaders();headers.set('Content-Type','application/json');await fetch('/api/campaign-banners',{method:'DELETE',headers,body:JSON.stringify({id})});load()};return <section className="panel campaign-admin-panel"><div className="quick-chat-head"><Megaphone/><div><h2>Creator campaign banners</h2><p>Upload posters here and they'll appear as campaign artwork cards on the creators’ Campaign Centre page.</p></div></div><div className="campaign-upload-row"><input value={title} onChange={e=>setTitle(e.target.value)} placeholder="Campaign title"/><input ref={input} type="file" accept="image/png,image/jpeg,image/webp"/><button className="primary-button" type="button" onClick={upload}><Upload size={16}/> Upload banner</button></div>{msg&&<div className="admin-message">{msg}</div>}<div className="campaign-admin-list">{items.map(b=><div key={b.id}><span><b>{b.title}</b><small>{new Date(b.created_at).toLocaleDateString('en-GB')}</small></span><button className="danger-button" onClick={()=>remove(b.id)}><Trash2 size={15}/> Remove</button></div>)}</div></section>}
+export function AdminCampaignBanners(){
+  const [items,setItems]=useState<Banner[]>([]);
+  const [msg,setMsg]=useState('');
+  const [busy,setBusy]=useState(false);
+  const load=()=>fetch('/api/campaign-banners',{cache:'no-store'}).then(r=>r.json()).then(x=>setItems(x.banners||[]));
+  useEffect(()=>{void load()},[]);
+  const upload=async(event:React.FormEvent<HTMLFormElement>)=>{
+    event.preventDefault();
+    if(busy)return;
+    const form=event.currentTarget;
+    const data=new FormData(form);
+    const formats=['vertical','horizontal'] as const;
+    for(const key of formats){
+      const file=data.get(key);
+      if(!(file instanceof File) || !file.size)data.delete(key);
+    }
+    if(!formats.some(key=>data.has(key)))return setMsg('Choose a vertical or horizontal banner first.');
+    setBusy(true);
+    setMsg('');
+    try{
+      const response=await fetch('/api/campaign-banners',{method:'POST',headers:await authHeaders(),body:data});
+      if(response.status===413)throw new Error('These images are too large to upload together. Use smaller copies and try again.');
+      if(!response.ok)throw new Error((await response.json()).error||'Upload failed.');
+      form.reset();
+      setMsg('Campaign artwork uploaded.');
+      await load();
+    }catch(error){setMsg(error instanceof Error?error.message:'Upload failed. Please try again.');}
+    finally{setBusy(false);}
+  };
+  const remove=async(id:number)=>{if(!confirm('Remove this campaign banner?'))return;const headers=await authHeaders();headers.set('Content-Type','application/json');await fetch('/api/campaign-banners',{method:'DELETE',headers,body:JSON.stringify({id})});load()};
+  return <section className="panel campaign-admin-panel">
+    <div className="quick-chat-head"><Megaphone/><div><h2>Creator campaign banners</h2><p>Add either format or both for the same campaign.</p></div></div>
+    <form className="campaign-upload-row" onSubmit={upload}>
+      <input name="title" aria-label="Campaign title" placeholder="Campaign title"/>
+      {(['vertical','horizontal'] as const).map(format=><label key={format}>
+        {format==='vertical'?'Vertical banner (portrait)':'Horizontal banner (landscape)'}
+        <input name={format} type="file" accept="image/png,image/jpeg,image/webp"/>
+      </label>)}
+      <button className="primary-button" disabled={busy} type="submit"><Upload size={16}/>{busy?'Uploading…':'Upload campaign artwork'}</button>
+    </form>
+    {msg&&<div className="admin-message" role="status">{msg}</div>}
+    <div className="campaign-admin-list">{items.map(b=><div key={b.id}><span><b>{b.title}</b><small>{new Date(b.created_at).toLocaleDateString('en-GB')}</small></span><button className="danger-button" onClick={()=>remove(b.id)}><Trash2 size={15}/> Remove</button></div>)}</div></section>}
