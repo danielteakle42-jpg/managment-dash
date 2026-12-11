@@ -2355,3 +2355,44 @@ html,body{max-width:100%;overflow-x:hidden}
  .platinum-league-row-score strong { font-size:13px; }
  .platinum-league-row-score small { font-size:9px; }
 }
+
+
+/* Compact medal podium: slim rectangular gold, silver and bronze cards */
+.platinum-league-podium {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;}
+.platinum-league-podium-card {display:grid!important;grid-template-columns:38px 46px minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;row-gap:4px;align-items:center;text-align:left!important;min-height:112px;padding:15px 13px!important;border-radius:15px!important;position:relative;overflow:visible;box-shadow:0 12px 24px rgba(0,11,25,.12);}
+.platinum-league-place-1 {background:linear-gradient(120deg,rgba(117,84,27,.95),rgba(52,43,31,.98))!important;border:1px solid rgba(255,209,98,.72)!important;box-shadow:inset 0 1px rgba(255,234,157,.19),0 10px 25px rgba(156,115,39,.14)!important;}
+.platinum-league-place-2 {background:linear-gradient(120deg,rgba(81,106,124,.96),rgba(34,48,64,.98))!important;border:1px solid rgba(198,222,239,.68)!important;box-shadow:inset 0 1px rgba(244,251,255,.13),0 10px 25px rgba(120,152,177,.12)!important;}
+.platinum-league-place-3 {background:linear-gradient(120deg,rgba(108,65,48,.96),rgba(53,35,40,.98))!important;border:1px solid rgba(218,142,100,.7)!important;box-shadow:inset 0 1px rgba(246,193,155,.13),0 10px 25px rgba(135,75,51,.12)!important;}
+.platinum-league-medal {grid-column:1;grid-row:1/3;align-self:center;width:35px;height:35px;display:grid;place-items:center;position:relative;border-radius:10px;font-weight:900;font-size:17px;color:#282012;background:linear-gradient(140deg,#ffedaf,#c78e26);border:1px solid rgba(255,244,197,.65);box-shadow:inset 0 1px rgba(255,255,255,.35);text-shadow:0 1px rgba(255,255,255,.16);}
+.platinum-league-place-2 .platinum-league-medal {color:#26323e;background:linear-gradient(140deg,#f4faff,#9aafc1);border-color:rgba(255,255,255,.55);}
+.platinum-league-place-3 .platinum-league-medal {color:#36211a;background:linear-gradient(140deg,#f0b68b,#ae663f);border-color:rgba(255,222,184,.58);}
+.platinum-league-crown {position:absolute;top:-19px;left:4px;font-size:21px;line-height:1;color:#ffdd79;text-shadow:0 2px 8px rgba(0,0,0,.7);}
+.platinum-league-podium-avatar {grid-column:2;grid-row:1/3;width:44px!important;height:44px!important;margin:0!important;padding:2px!important;border-color:rgba(255,255,255,.46)!important;}
+.platinum-league-podium-info {grid-column:3;grid-row:1;display:grid;gap:5px;min-width:0;}
+.platinum-league-podium-label {color:#fff0c4!important;font-size:9px!important;letter-spacing:.08em!important;white-space:normal;}
+.platinum-league-place-2 .platinum-league-podium-label {color:#e3eef6!important;}
+.platinum-league-place-3 .platinum-league-podium-label {color:#ffd2bc!important;}
+.platinum-league-podium-info>strong {color:#fff!important;font-size:12px!important;overflow-wrap:anywhere;font-weight:800;}
+.platinum-league-podium-target {display:block!important;margin:0!important;padding:0!important;background:transparent!important;border:0!important;color:rgba(255,255,255,.77)!important;font-size:10px!important;line-height:1.3!important;text-align:left;}
+.platinum-league-podium-value {grid-column:3;grid-row:2;display:flex;align-items:baseline;gap:5px;flex-wrap:wrap;min-width:0;}
+.platinum-league-podium-value b {font-size:19px;font-weight:850;letter-spacing:-.04em;color:#fff;overflow-wrap:anywhere;}
+.platinum-league-podium-value small {font-size:10px;color:rgba(255,255,255,.76);}
+@media(max-width:1100px) {
+ .platinum-league-podium {grid-template-columns:1fr;gap:9px;}
+ .platinum-league-podium-card {grid-template-columns:39px 46px minmax(0,1fr) auto;grid-template-rows:1fr;padding:12px 15px!important;min-height:79px;column-gap:12px;}
+ .platinum-league-medal {grid-column:1;grid-row:1;}
+ .platinum-league-podium-avatar {grid-column:2;grid-row:1;}
+ .platinum-league-podium-info {grid-column:3;grid-row:1;}
+ .platinum-league-podium-value {grid-column:4;grid-row:1;flex-direction:column;align-items:flex-end;gap:3px;text-align:right;}
+ .platinum-league-crown {top:-16px;}
+}
+@media(max-width:430px) {
+ .platinum-league-podium-card {grid-template-columns:32px 38px minmax(0,1fr) auto;gap:7px;padding:12px 10px!important;min-height:75px;}
+ .platinum-league-medal {width:30px;height:30px;font-size:15px;}
+ .platinum-league-podium-avatar {width:36px!important;height:36px!important;}
+ .platinum-league-podium-info>strong {font-size:11px!important;}
+ .platinum-league-podium-label {font-size:8px!important;}
+ .platinum-league-podium-target {font-size:9px!important;}
+ .platinum-league-podium-value b {font-size:15px;}
+ .platinum-league-podium-value small {font-size:9px;}
+}
