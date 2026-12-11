@@ -150,7 +150,7 @@ export default function Notifications({profile,onOpen}:{profile:Profile;onOpen:(
     finally{setPushBusy(false);}
   };
   return <div className="notification-wrap" ref={ref}>
-    <button type="button" className="notification-button" onClick={()=>setOpen(!open)} aria-label="Notifications"><Bell/>{unread>0&&<span>{unread>9?"9+":unread}</span>}</button>
+    <button type="button" className="notification-button platinum-alerts-trigger" onClick={()=>setOpen(!open)} aria-label={`Alerts${unread ? `, ${unread} unread` : ""}`} aria-expanded={open}><Bell size={20}/><span className="platinum-alerts-label">Alerts</span>{unread>0&&<span className="platinum-alerts-unread">{unread>9?"9+":unread}</span>}</button>
     {open&&<div className="notification-pop platinum-phone-notifications">
       <div className="notification-head"><b>Notifications</b><button onClick={()=>void mark()}><CheckCheck size={15}/> Mark read</button></div>
       <section className="platinum-push-setup">
