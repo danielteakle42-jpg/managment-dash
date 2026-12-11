@@ -2536,3 +2536,27 @@ html,body{max-width:100%;overflow-x:hidden}
  .battle-my-status {align-items:stretch;flex-direction:column;padding:15px;}
  .battle-my-status button {width:100%;}
 }
+
+/* Opt-in phone alerts and preferences in the existing notification drawer. */
+.platinum-phone-notifications.notification-pop { width:min(440px,calc(100vw - 24px));max-height:min(760px,calc(100dvh - 85px));background:linear-gradient(155deg,#0b2e43,#061e31);border:1px solid rgba(119,212,248,.28);color:#eaf7ff;padding:13px;box-shadow:0 22px 65px rgba(0,10,20,.48);overflow-y:auto;}
+.platinum-phone-notifications .notification-head {padding:7px 8px 14px;}
+.platinum-phone-notifications .notification-head>b {font-size:17px;letter-spacing:-.02em;}
+.platinum-phone-notifications .notification-head button {display:flex;align-items:center;color:#98daef;font-size:11px;font-weight:750;cursor:pointer;opacity:1;}
+.platinum-push-setup {border:1px solid rgba(89,177,220,.25);border-radius:15px;background:rgba(7,48,75,.72);padding:15px;margin:0 0 11px;}
+.platinum-push-heading {display:flex;gap:11px;align-items:center;color:#80d9ff;}
+.platinum-push-heading>div {display:grid;gap:4px;}
+.platinum-push-heading strong {font-size:13px;color:#e9f9ff;}
+.platinum-push-heading small {font-size:11px;color:#a9c9d9;}
+.platinum-push-hint {font-size:11px;color:#bdddec;line-height:1.6;margin:12px 0 0;padding:10px 12px;border-radius:11px;background:rgba(75,137,177,.18);}
+.platinum-push-actions {display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+.platinum-push-actions button {display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:800;cursor:pointer;min-height:40px;padding:10px 12px;border:1px solid rgba(105,205,244,.38);border-radius:11px;background:linear-gradient(120deg,rgba(37,128,180,.55),rgba(22,89,137,.58));color:#e9f9ff;font-size:11px;}
+.platinum-push-actions button:disabled {opacity:.55;cursor:wait;}
+.platinum-push-categories {display:grid;grid-template-columns:1fr 1fr;gap:12px 8px;margin-top:15px;border-top:1px solid rgba(132,211,243,.13);padding-top:14px;}
+.platinum-push-categories label {display:flex;align-items:center;gap:7px;cursor:pointer;color:#cce4f3;font-size:11px;line-height:1.35;}
+.platinum-push-categories input {accent-color:#5bd5fd;flex-shrink:0;}
+.platinum-push-message {margin:12px 0 0;color:#afeaff;font-size:11px;line-height:1.5;}
+.platinum-push-inbox {border-top:1px solid rgba(114,190,231,.14);padding-top:6px;}
+.platinum-push-inbox .notification-item {border-bottom:1px solid rgba(100,179,220,.1);padding:12px;cursor:pointer;}
+.platinum-push-inbox .notification-item:hover {background:rgba(68,153,207,.18);}
+.platinum-push-inbox .notification-item.unread {background:rgba(61,146,200,.19);}
+@media(max-width:540px) {.platinum-phone-notifications.notification-pop {position:fixed;top:65px;right:10px;left:10px;width:auto;max-height:calc(100dvh - 80px);}.platinum-push-categories {grid-template-columns:1fr 1fr;}}
