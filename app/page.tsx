@@ -597,8 +597,8 @@ function Leaderboard({ records, currentUsername, availableMonths, selectedMonth,
 }
 
 function Incentives({ record, embedded = false }: { record: CreatorMetric; embedded?: boolean }) {
- const tiersRef = useRef<HTMLDivElement>(null);
- const scrollTiers = (direction: number) => tiersRef.current?.scrollBy({ left: direction * Math.max(280, tiersRef.current.clientWidth * .8), behavior: "smooth" });
+ const [visibleTier, setVisibleTier] = useState(0);
+ const changeTier = (direction: number) => setVisibleTier(index => Math.min(INCENTIVE_TIERS.length - 1, Math.max(0, index + direction)));
  const rank = tierFor(record);
  const next = INCENTIVE_TIERS.find(t => t.tier > rank);
  const target = next || INCENTIVE_TIERS[3];
@@ -621,9 +621,9 @@ function Incentives({ record, embedded = false }: { record: CreatorMetric; embed
      const Icon=g.icon,pct=Math.min(100,Math.round(g.value/g.target*100)),left=Math.max(0,g.target-g.value);
      return <article className="incentive-goal-row" key={g.name}><span className="incentive-goal-icon"><Icon size={18}/></span><div><span><b>{g.name}</b><strong>{g.value.toLocaleString(undefined,{maximumFractionDigits:1})} / {g.target.toLocaleString()}{g.unit}</strong></span><div className="incentive-mini-track"><i style={{width:`${pct}%`}}/></div><small>{pct>=100 ? "Complete ✓" : `${left.toLocaleString(undefined,{maximumFractionDigits:1})}${g.unit} remaining`}</small></div></article>;
    })}</div></section>
-   <section className="incentive-ladder-head"><div><p className="eyebrow">Browse all tiers</p><h2>Every tier is available to view.</h2></div><p>Swipe or use the arrows to view Rising Star, Platinum Pro, Platinum Elite and Millionaires Club.</p></section>
-   <div className="tier-carousel-controls"><span>ALL 4 TIERS — SCROLL TO EXPLORE</span><div><button type="button" aria-label="Previous incentive tiers" onClick={() => scrollTiers(-1)}>← Previous</button><button type="button" aria-label="Next incentive tiers" onClick={() => scrollTiers(1)}>Next →</button></div></div>
-   <section ref={tiersRef} className="incentive-grid incentive-ladder tier-carousel" aria-label="All four Platinum incentive tiers">{INCENTIVE_TIERS.map((tier,index)=>{
+   <section className="incentive-ladder-head"><div><p className="eyebrow">Browse all tiers</p><h2>Every tier is available to view.</h2></div><p>Use the Previous and Next buttons to view Rising Star, Platinum Pro, Platinum Elite and Millionaires Club.</p></section>
+   <div className="tier-carousel-controls"><span>SHOWING TIER {visibleTier + 1} OF {INCENTIVE_TIERS.length}</span><div><button type="button" aria-label="Previous incentive tier" disabled={visibleTier === 0} onClick={() => changeTier(-1)}>← Previous</button><button type="button" aria-label="Next incentive tier" disabled={visibleTier === INCENTIVE_TIERS.length - 1} onClick={() => changeTier(1)}>Next →</button></div></div>
+   <section className="incentive-grid incentive-ladder tier-carousel tier-single" aria-label={`Platinum incentive tier ${visibleTier + 1} of 4`}>{INCENTIVE_TIERS.filter((_,index)=>index===visibleTier).map((tier)=>{ const index = visibleTier;
      const unlocked=rank>=tier.tier,active=next?.tier===tier.tier;
      const Icon=index===0?Zap:index===1?BarChart3:index===2?Trophy:Gem;
      return <article key={tier.tier} className={`panel incentive-card incentive-tier-card ${unlocked?"unlocked":""} ${active?"active-tier":""}`}>
