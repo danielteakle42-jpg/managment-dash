@@ -691,13 +691,13 @@ function Campaigns() {
 
 function Sponsors() {
  const partners=[
- {name:"TikFinity",url:"https://agency.tikfinity.com/join/platinum-pulse-network",intro:"Make your TikTok LIVE more interactive.",benefits:["Custom gift alerts and stream notifications","Text-to-speech and interactive overlays","Engagement tools for your LIVE audience"]},
- {name:"BetterTok",url:"https://bettertok.app/partner/platinum-pulse",intro:"Tools for better LIVE production and engagement.",benefits:["LIVE overlays and alerts","Interactive games and viewer features","Voice and stream utilities"]},
+ {name:"TikFinity",url:"https://agency.tikfinity.com/join/platinum-pulse-network",intro:"Make your TikTok LIVE more interactive.",offer:"16% off for life",benefits:["Custom gift alerts and stream notifications","Text-to-speech and interactive overlays","Engagement tools for your LIVE audience"]},
+ {name:"BetterTok",url:"https://bettertok.app/partner/platinum-pulse",intro:"Tools for better LIVE production and engagement.",offer:"First month free, then 50% off for life",benefits:["LIVE overlays and alerts","Interactive games and viewer features","Voice and stream utilities"]},
  ];
  return <>
  <section className="page-heading"><div><p className="eyebrow">Platinum Partner Benefits</p><h1>Sponsors & Discounts</h1><p>Explore tools to improve your LIVE experience and check exclusive offers through our partner links.</p></div></section>
  <section className="incentive-grid">{partners.map(p=><article key={p.name} className="panel incentive-card" style={{display:"flex",flexDirection:"column",gap:16}}>
- <span className="incentive-live-label"><Gem size={16}/> PARTNER BENEFITS</span><h2>{p.name}</h2><p>{p.intro}</p>
+ <span className="incentive-live-label"><Gem size={16}/> PARTNER BENEFITS</span><h2>{p.name}</h2><strong style={{fontSize:"clamp(18px,2vw,25px)",color:"#7edcff",lineHeight:1.3}}>{p.offer}</strong><p>{p.intro}</p>
  <div style={{display:"grid",gap:10}}>{p.benefits.map(b=><p key={b} style={{margin:0}}><ShieldCheck size={15} style={{display:"inline",verticalAlign:"middle",marginRight:8}}/>{b}</p>)}</div>
  <a className="primary-button" href={p.url} target="_blank" rel="noopener noreferrer" style={{display:"inline-flex",justifyContent:"center",alignItems:"center",gap:8,textDecoration:"none",marginTop:"auto"}}>View discounts <ExternalLink size={16}/></a>
  </article>)}</section>
