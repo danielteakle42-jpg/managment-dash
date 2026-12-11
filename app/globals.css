@@ -2560,3 +2560,21 @@ html,body{max-width:100%;overflow-x:hidden}
 .platinum-push-inbox .notification-item:hover {background:rgba(68,153,207,.18);}
 .platinum-push-inbox .notification-item.unread {background:rgba(61,146,200,.19);}
 @media(max-width:540px) {.platinum-phone-notifications.notification-pop {position:fixed;top:65px;right:10px;left:10px;width:auto;max-height:calc(100dvh - 80px);}.platinum-push-categories {grid-template-columns:1fr 1fr;}}
+
+/* Clearly visible Alerts control for creators on phones. */
+.simplified-hub .notification-wrap {display:flex!important;align-items:center!important;position:relative!important;flex:0 0 auto!important;margin-left:0!important;z-index:60;}
+.simplified-hub .platinum-alerts-trigger {display:inline-flex!important;position:relative;align-items:center;justify-content:center;gap:7px;min-width:48px;min-height:42px;padding:9px 12px;border-radius:12px;border:1px solid rgba(108,207,251,.42);background:rgba(27,111,157,.27);color:#ecfaff;cursor:pointer;visibility:visible!important;opacity:1!important;}
+.simplified-hub .platinum-alerts-trigger:hover,.simplified-hub .platinum-alerts-trigger[aria-expanded="true"] {background:rgba(40,137,191,.45);border-color:rgba(106,218,255,.8);}
+.simplified-hub .platinum-alerts-trigger .platinum-alerts-label {display:inline!important;position:static!important;width:auto!important;height:auto!important;min-width:0!important;padding:0!important;background:transparent!important;border-radius:0!important;color:#ecfaff!important;font-size:12px!important;font-weight:800!important;line-height:1!important;}
+.simplified-hub .platinum-alerts-trigger .platinum-alerts-unread {position:absolute;top:-6px;right:-6px;display:grid;place-items:center;width:19px;min-width:19px;height:19px;padding:0 3px;font-size:10px;font-weight:800;background:#fa5372;color:#fff;border-radius:99px;}
+@media(max-width:760px) {
+ .simplified-hub .simplified-topbar {position:sticky!important;top:0!important;z-index:80!important;display:flex!important;flex-wrap:nowrap!important;justify-content:space-between!important;gap:7px!important;min-height:60px!important;padding:8px 10px!important;overflow:visible!important;}
+ .simplified-hub .topbar-brand {min-width:0!important;flex:1 1 auto!important;margin-right:0!important;}
+ .simplified-hub .topbar-brand span {min-width:0!important;}
+ .simplified-hub .topbar-brand strong {letter-spacing:.045em!important;font-size:10px!important;}
+ .simplified-hub .topbar-identity {display:none!important;}
+ .simplified-hub .platinum-alerts-trigger {min-width:72px!important;min-height:41px!important;padding:9px 10px!important;}
+ .simplified-hub .topbar-signout {flex:0 0 auto!important;min-width:38px!important;min-height:40px!important;}
+ .simplified-hub .section-shortcuts {top:60px!important;}
+ .platinum-phone-notifications.notification-pop {z-index:110!important;}
+}
