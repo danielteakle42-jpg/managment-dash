@@ -355,12 +355,7 @@ const navigation = [
 ];
 
 function AppShell({
-  profile,
-  records,
-  current,
-  setCurrent,
-  onLogout,
-  children,
+  profile, records, current, setCurrent, onLogout, children,
 }: {
   profile: Profile;
   records: CreatorMetric[];
@@ -369,56 +364,32 @@ function AppShell({
   onLogout: () => void;
   children: React.ReactNode;
 }) {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const baseNavigation = profile.role === "creator" ? navigation : [...navigation, {id: "managerControl" as View, label: "Manager Control", icon: ShieldCheck}];
-  const items = profile.role === "admin" ? [...baseNavigation, { id: "managers" as View, label: "Managers", icon: Users }, { id: "admin" as View, label: "Admin", icon: ShieldCheck }] : baseNavigation;
-  const ownRecord = records.find((item) => cleanUsername(item.username) === cleanUsername(profile.tiktok_username || profile.username));
+  const items = profile.role === "admin"
+    ? [...navigation, {id:"managerControl" as View,label:"Manager Control",icon:ShieldCheck}, {id:"managers" as View,label:"Managers",icon:Users}, {id:"admin" as View,label:"Admin",icon:ShieldCheck}]
+    : profile.role === "manager"
+      ? [...navigation, {id:"managerControl" as View,label:"Manager Control",icon:ShieldCheck}]
+      : navigation;
+  const ownRecord = records.find(item => cleanUsername(item.username) === cleanUsername(profile.tiktok_username || profile.username));
 
   return (
-    <div className="app-shell">
-      <aside className={`sidebar ${mobileOpen ? "is-open" : ""}`}>
-        <div className="brand-lockup">
-          <img src="/platinum-logo.jpg" alt="" />
-          <div><strong>PLATINUM PULSE</strong><span>CREATOR HUB</span></div>
-          <button className="close-menu" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X /></button>
-        </div>
-        <nav aria-label="All Creator Hub pages">
-          <p className="sidebar-nav-title">CREATOR HUB PAGES</p>
-          {items.map(({ id, label, icon: Icon }) => (
-            <button key={id} className={current === id ? "active" : ""} onClick={() => { setCurrent(id); setMobileOpen(false); }}>
-              <Icon size={19} /><span>{label}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="sidebar-foot">
-          <div className="profile-mini">
-            <Avatar record={ownRecord || { username: profile.username }} />
-            <div><strong>{profile.role === "admin" ? "Owner" : profile.role === "manager" ? (profile.display_name || `@${profile.username}`) : `@${profile.username}`}</strong><small>{profile.role === "admin" ? "Agency owner" : profile.role === "manager" ? "Manager" : agencyLabel(ownRecord?.group_name, "Creator")}</small></div>
-          </div>
-          <button className="logout" onClick={onLogout}><LogOut size={18} /> Sign out</button>
-        </div>
-      </aside>
-      {mobileOpen && <button className="menu-scrim" aria-label="Close menu" onClick={() => setMobileOpen(false)} />}
+    <div className="app-shell simplified-hub">
       <div className="main-column">
-        <header className="topbar">
-          <button className="menu-button" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu /></button>
-          <div><span className="live-dot" /> Performance updated securely</div>
-          <Notifications profile={profile} onOpen={(view) => setCurrent(view as View)} />
-          <button className="avatar-button" onClick={() => setCurrent("dashboard")}><Avatar record={ownRecord || { username: profile.username }} /></button>
+        <header className="topbar simplified-topbar">
+          <button className="topbar-brand" type="button" onClick={() => setCurrent("dashboard")} aria-label="Go to My Progress">
+            <img src="/platinum-logo.jpg" alt="" /><span><strong>PLATINUM PULSE</strong><small>CREATOR HUB</small></span>
+          </button>
+          <div className="topbar-identity"><Avatar record={ownRecord || {username:profile.username}} /><span>{profile.role === "admin" ? "Owner" : profile.role === "manager" ? (profile.display_name || profile.username) : `@${profile.username}`}</span></div>
+          <Notifications profile={profile} onOpen={view => setCurrent(view as View)} />
+          <button className="topbar-signout" onClick={onLogout} type="button"><LogOut size={17}/> Sign out</button>
         </header>
         <nav className="section-shortcuts" aria-label="Creator Hub pages">
-          {navigation.map(({ id, label, icon: Icon }) => (
-            <button type="button" key={id} className={current === id ? "active" : ""} aria-current={current === id ? "page" : undefined} onClick={() => { setCurrent(id); setMobileOpen(false); }}>
-              <Icon size={16} /><span>{label}</span>
+          {items.map(({id,label,icon:Icon}) => (
+            <button type="button" key={id} className={current===id ? "active" : ""} aria-current={current===id ? "page" : undefined} onClick={() => setCurrent(id)}>
+              <Icon size={16}/><span>{label}</span>
             </button>
           ))}
         </nav>
         <main className="content">{children}</main>
-        <nav className="mobile-tabs" aria-label="Main navigation">
-          {items.map(({ id, label, icon: Icon }) => (
-            <button key={id} className={current === id ? "active" : ""} onClick={() => setCurrent(id)}><Icon /><span>{label.split(" ")[0]}</span></button>
-          ))}
-        </nav>
       </div>
     </div>
   );
@@ -453,7 +424,7 @@ function Dashboard({ profile, record, dailyRecords, availableMonths, selectedMon
     <>
       <section className="page-heading">
         <div><p className="eyebrow">Creator overview</p><h1>Your pulse, @{profile.username}</h1><p>Here’s how your selected month is shaping up.</p></div>
-        <div className="heading-pills"><span className="tier-pill"><Trophy size={16} /> {tierLabel(record)}</span><span className="period-pill"><CalendarCheck2 size={16} /> {monthLabel}</span></div>
+        
       </section>
       <section className="stats-grid">
         <StatCard icon={BarChart3} label="LIVE hours" value={record.live_duration} note={`${record.live_streams || 0} streams`} tone="blue" />

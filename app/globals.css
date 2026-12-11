@@ -2196,3 +2196,31 @@ html,body{max-width:100%;overflow-x:hidden}
  .platinum-tier-requirement { padding:13px; }
  .platinum-tier-req-icon { flex-basis:39px; width:39px; height:39px; }
 }
+
+
+/* Single Creator Hub navigation: sidebar and extra dashboard shortcut pills removed */
+.app-shell.simplified-hub { display:block !important; grid-template-columns:none !important; min-height:100dvh; }
+.simplified-hub .main-column { display:block !important; width:100%; margin:0 !important; grid-column:auto !important; min-width:0; }
+.simplified-hub .simplified-topbar { display:flex; justify-content:space-between; align-items:center; gap:15px; padding:10px clamp(16px,3vw,48px); min-height:72px; height:auto; }
+.simplified-hub .topbar-brand { display:flex; align-items:center; gap:11px; border:0; background:none; color:#e5f6ff; cursor:pointer; padding:0; margin-right:auto; text-align:left; }
+.simplified-hub .topbar-brand img { width:37px; height:37px; object-fit:cover; border-radius:9px; }
+.simplified-hub .topbar-brand span { display:grid; gap:4px; }
+.simplified-hub .topbar-brand strong { font-size:12px; letter-spacing:.13em; white-space:nowrap; }
+.simplified-hub .topbar-brand small { font-size:9px; letter-spacing:.2em; color:#9ec0d4; white-space:nowrap; }
+.simplified-hub .topbar-identity { display:flex; align-items:center; gap:9px; font-size:12px; color:#b9d7e8; font-weight:700; }
+.simplified-hub .topbar-identity .creator-photo,.simplified-hub .topbar-identity .avatar-fallback { width:32px; height:32px; border-radius:50%; object-fit:cover; }
+.simplified-hub .topbar-signout { display:inline-flex; align-items:center; gap:7px; padding:10px 14px; min-height:38px; border:1px solid rgba(88,179,229,.25); border-radius:11px; color:#c2e4f5; background:rgba(21,73,102,.3); font-size:12px; font-weight:700; cursor:pointer; }
+.simplified-hub .topbar-signout:hover { border-color:#55baf2; background:rgba(25,103,143,.42); }
+.simplified-hub .section-shortcuts { position:sticky; top:0; z-index:19; justify-content:flex-start; }
+.simplified-hub .content { width:min(1480px,100%); margin:0 auto; }
+@media(max-width:760px) {
+ .simplified-hub .simplified-topbar { gap:9px; min-height:62px; padding:8px 12px; }
+ .simplified-hub .topbar-brand img { width:30px; height:30px; }
+ .simplified-hub .topbar-brand strong { font-size:10px; }
+ .simplified-hub .topbar-brand small { font-size:8px; }
+ .simplified-hub .topbar-identity span { display:none; }
+ .simplified-hub .topbar-signout { font-size:0; gap:0; padding:9px; }
+ .simplified-hub .topbar-signout svg { width:18px; }
+ .simplified-hub .section-shortcuts { padding:10px 12px; }
+ .simplified-hub .content { padding-bottom:55px; }
+}
