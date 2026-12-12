@@ -70,6 +70,7 @@ export default function Notifications({profile,onOpen}:{profile:Profile;onOpen:(
       setCategories({...defaults,...data.categories});
     }catch{setPushMessage("Phone alert setup is temporarily unavailable.");}
   };
+  useEffect(()=>{void checkPhone();},[profile.username]);
   useEffect(()=>{if(open)void checkPhone();},[open,profile.username]);
 
   const unread=items.filter(x=>!x.read_at).length;
@@ -97,8 +98,14 @@ export default function Notifications({profile,onOpen}:{profile:Profile;onOpen:(
       const data=await response.json();
       const key=pushKey||data.publicKey;
       if(!key)throw new Error("The agency's push key is not ready.");
-      const binary=Uint8Array.from(atob(key.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0));
-      const existing=await ready.pushManager.getSubscription();
+      const padded=key.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(key.length/4)*4,"=");
+      const binary=Uint8Array.from(atob(padded),c=>c.charCodeAt(0));
+      let existing=await ready.pushManager.getSubscription();
+      const oldKey=existing?.options.applicationServerKey;
+      if(existing&&oldKey&&base64URL(new Uint8Array(oldKey))!==base64URL(binary)){
+        await existing.unsubscribe();
+        existing=null;
+      }
       const sub=existing||await ready.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:binary});
       const p256dh=base64URL(asUint(sub.getKey("p256dh")));
       const auth=base64URL(asUint(sub.getKey("auth")));
